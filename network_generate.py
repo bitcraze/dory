@@ -20,6 +20,11 @@
 # BNRelu_bits. Number of bits for lambda and k parameters in BNRelu. 32 or 64
 # onnx file.
 
+# Ensure ortools is loaded first, before onnx
+# Avoids a crash due to onnx and ortools both shipping copies of the protobuf C++ library
+# See: https://github.com/google/or-tools/issues/3230
+from ortools.constraint_solver import pywrapcp
+
 # Libraries
 import argparse
 import os.path
