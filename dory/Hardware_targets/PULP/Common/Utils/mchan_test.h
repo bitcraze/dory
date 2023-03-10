@@ -358,7 +358,7 @@ static inline void fc_mchan_transfer(unsigned int len, char type, char incr, cha
 static inline void fc_mchan_barrier(int id) {
   while(((*(volatile int*)(PE_MCHAN_STATUS_REGISTER)) >> id ) & 0x1 ) {
     if (hal_is_fc()) {
-#if PULP_CHIP != CHIP_GAP     
+#if PULP_CHIP_FAMILY != CHIP_GAP     
       hal_itc_wait_for_event_noirq(1<<FC_DMA_EVENT);
 #else 
       eu_evt_maskWaitAndClr(1<<FC_DMA_EVENT);
