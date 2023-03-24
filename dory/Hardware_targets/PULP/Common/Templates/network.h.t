@@ -144,13 +144,13 @@ ${int(node.tiling_dimensions["L2"]["weight_memory"] + node.tiling_dimensions["L2
 % endif
 % endfor
 };
-static int activations_checksum[${len(DORY_HW_graph)}][${DORY_HW_graph[0].n_test_inputs}] = {\
+static int activations_checksum[${len(DORY_HW_graph)}][${DORY_HW_graph[0].n_test_inputs}] = {
 % for i in range(len(DORY_HW_graph)):
-{
+  {\
   % for j in range(DORY_HW_graph[0].n_test_inputs):
   ${DORY_HW_graph[i].check_sum_in[j]}${", " if j != DORY_HW_graph[0].n_test_inputs-1 else ""}  \
   % endfor
-}${"," if i != len(DORY_HW_graph)-1 else ""}
+  }${"," if i != len(DORY_HW_graph)-1 else ""}
 % endfor
 };
 static int activations_size[${len(DORY_HW_graph)}] = {\
@@ -180,13 +180,13 @@ ${node.outshift["value"]}${'' if loop.last else ', '}\
 % endif
 % endfor
 };
-static int activations_out_checksum[${len(DORY_HW_graph)}][${DORY_HW_graph[0].n_test_inputs}] = {\
+static int activations_out_checksum[${len(DORY_HW_graph)}][${DORY_HW_graph[0].n_test_inputs}] = {
 % for i in range(len(DORY_HW_graph)):
-{
+  {\
   % for j in range(DORY_HW_graph[0].n_test_inputs):
   ${DORY_HW_graph[i].check_sum_out[j]}${", " if j != DORY_HW_graph[0].n_test_inputs-1 else ""} \
     % endfor
-}${"," if i != len(DORY_HW_graph)-1 else ""}
+  }${"," if i != len(DORY_HW_graph)-1 else ""}
 % endfor
 };
 static int activations_out_size[${len(DORY_HW_graph)}] = {\

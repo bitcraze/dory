@@ -285,10 +285,10 @@ void ${prefix}network_run_cluster(void *args) {
 % endif
 
 #ifdef VERBOSE
-    printf("Layer %s %d ended: \n", Layers_name[i], i);
+    printf("Layer %s %d ended\n", Layers_name[i], i);
 % if 'Check_all' in verbose_level:
 % if l3_supported:
-    if (L3_output_layers[i]==1) {
+    if (L3_output_layers[i] == 1) {
       checksumL3("L3 output", L3_output, L2_output, L3_activations_out_size[i], activations_out_checksum[i][exec]);
     } else {
 % endif
@@ -324,10 +324,10 @@ void ${prefix}network_run_cluster(void *args) {
     L2_input = L2_output;
 % if not l3_supported:
     if (branch_output[i]==1)
-      {
-        bypass_activations = L2_output;
-        bypass_dimension = activations_out_size[i];
-      }
+    {
+      bypass_activations = L2_output;
+      bypass_dimension = activations_out_size[i];
+    }
 
     if (i > 0 && branch_output[i-1] == 0 && branch_change[i-1] == 0)
       dfree(activations_size[i], dir);
