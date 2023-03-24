@@ -180,7 +180,7 @@ void ${prefix}network_run_cluster(void *args) {
 /* ---------------------------------- */
 /* -------- SECTION 1 BEGIN --------- */
 /* ---------------------------------- */
-  % if not l3_supported:
+% if not l3_supported:
   L2_input = L2_input_h;
 % endif
   directional_allocator_init(l2_buffer, l2_buffer_size);
@@ -209,8 +209,9 @@ void ${prefix}network_run_cluster(void *args) {
   - read weights
 */
     L2_output = dmalloc(activations_out_size[i], !dir);
-    % if l3_supported:
-    if (L3_input_layers[i] == 1)
+% if l3_supported:
+    // For the first layer, assumes that the input has been placed at the location returned by dmalloc (depending on dir)
+    if (i == 0 || L3_input_layers[i] == 1)
       L2_input = dmalloc(activations_size[i], dir);
 
     if (layer_with_weights[i] == 1)
@@ -218,15 +219,15 @@ void ${prefix}network_run_cluster(void *args) {
 
     if (allocate_layer[i] == 1)
       cl_ram_read(L2_weights, L3_weights_curr, weights_size[i]);
-    % else:
+% else:
     L2_weights = Weights_name[i];
 % endif
 
 % if 'Check_all' in verbose_level:
 #ifdef VERBOSE
-        % if l3_supported:
+% if l3_supported:
     if (L3_input_layers[i] == 1)
-      printf("Input in L3\n");
+      checksumL3("L3 input", L3_input, L2_input, L3_activations_size[i], activations_checksum[i][exec]);
     else
 % endif
     if (i == 0 || branch_change[i-1] == 0) {
@@ -282,26 +283,17 @@ void ${prefix}network_run_cluster(void *args) {
     print_perf(Layers_name[i], perf_cyc, NODEs_MACS[i]);
 % endif
 
-    // TODO: What error?
-    // prevents error from compiler
-    asm volatile("": : :"memory");
-    unsigned int temp = L3_input;
-    L3_input = L3_output;
-    asm volatile("": : :"memory");
-    L3_output = temp;
-    asm volatile("": : :"memory");
-
 #ifdef VERBOSE
     printf("Layer %s %d ended: \n", Layers_name[i], i);
 % if 'Check_all' in verbose_level:
-    % if l3_supported:
+% if l3_supported:
     if (L3_output_layers[i]==1) {
-      printf("Output in L3. Expected checksum: %d\n", activations_out_checksum[i][exec]);
+      checksumL3("L3 output", L3_output, L2_output, L3_activations_out_size[i], activations_out_checksum[i][exec]);
     } else {
 % endif
       checksum(i + 1 < ${len(DORY_HW_graph)} ? "L2 output" : "final output",
                L2_output, activations_out_size[i], activations_out_checksum[i][exec]);
-      % if l3_supported:
+% if l3_supported:
     }
 % endif
     printf("\n");
@@ -311,17 +303,26 @@ void ${prefix}network_run_cluster(void *args) {
 % endif
 #endif
 
+    // TODO: What error?
+    // prevents error from compiler
+    asm volatile("": : :"memory");
+    unsigned int temp = L3_input;
+    L3_input = L3_output;
+    asm volatile("": : :"memory");
+    L3_output = temp;
+    asm volatile("": : :"memory");
+
     // Free memory
-    % if l3_supported:
+% if l3_supported:
     if (layer_with_weights[i] == 1)
       dfree(weights_size[i], dir);
     dfree(activations_size[i], dir);
-    % endif
+% endif
     if (branch_input[i] == 1)
       dfree(bypass_dimension, dir);
     L2_input = L2_output;
 % if not l3_supported:
-    if  (branch_output[i]==1)
+    if (branch_output[i]==1)
       {
         bypass_activations = L2_output;
         bypass_dimension = activations_out_size[i];
@@ -332,7 +333,7 @@ void ${prefix}network_run_cluster(void *args) {
 % endif
     // Residual connections
     if (i < ${len(DORY_HW_graph) - 1}) {
- % if l3_supported:
+% if l3_supported:
       if (branch_input[i+1] == 1) {
         bypass_activations = dmalloc(bypass_dimension, !dir);
         residual_number--;
@@ -365,7 +366,7 @@ void ${prefix}network_run_cluster(void *args) {
       }
       if (L3_output_layers[i] == 1)
         dfree(activations_out_size[i], !dir);
- % else:
+% else:
 
       if  (branch_output[i]==1)
       {

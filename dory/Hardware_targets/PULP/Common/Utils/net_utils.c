@@ -1,5 +1,9 @@
 #include "net_utils.h"
 
+#include "mem.h"
+
+#define MIN(a,b) ((a)<(b)?(a):(b))
+
 void print_perf(const char *name, const int cycles, const int macs) {
   float perf = (float) macs / cycles;
   printf("\n%s performance:\n", name);
@@ -20,3 +24,21 @@ void checksum(const char *name, const uint8_t *d, size_t size, uint32_t sum_true
     printf("Failed: true [%u] vs. calculated [%u]\n", sum_true, sum);
 }
 
+void checksumL3(const char *name, uint32_t L3_d, const uint8_t *L2_d, size_t size, uint32_t sum_true) {
+  uint32_t sum = 0;
+
+  size_t remaining_size = size;
+  while (remaining_size > 0) {
+    size_t batch_size = MIN(remaining_size, 128);
+    cl_ram_read(L2_d, L3_d, batch_size);
+    for (int i = 0; i < batch_size; i++) sum += L2_d[i];
+    L3_d += batch_size;
+    remaining_size -= batch_size;
+  }
+
+  printf("Checking %s: Checksum ", name);
+  if (sum_true == sum)
+    printf("OK\n");
+  else
+    printf("Failed: true [%u] vs. calculated [%u]\n", sum_true, sum);
+}

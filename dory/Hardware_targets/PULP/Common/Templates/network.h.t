@@ -66,8 +66,7 @@ static char * Layers_name[${len(DORY_HW_graph)}] = {\
 };
 % if l3_supported:
 static int L3_input_layers[${len(DORY_HW_graph)}] = {\
-1,
-% for node in DORY_HW_graph[1:]:
+% for node in DORY_HW_graph:
 % if node.L3_input != 0:
 1${'' if loop.last else ', '}\
 % else:
@@ -199,6 +198,26 @@ ${int(node.tiling_dimensions["L2"]["output_activation_memory"])}${'' if loop.las
 % endif
 % endfor
 };
+% if l3_supported:
+static int L3_activations_size[${len(DORY_HW_graph)}] = {\
+% for node in DORY_HW_graph:
+% if node.tiling_dimensions["L3"]["input_dimensions"] != node.tiling_dimensions["L2"]["input_dimensions"]:
+${int(node.tiling_dimensions["L3"]["input_activation_memory"])}${'' if loop.last else ', '}\
+% else:
+0${'' if loop.last else ', '}\
+% endif
+% endfor
+};
+static int L3_activations_out_size[${len(DORY_HW_graph)}] = {\
+% for node in DORY_HW_graph:
+% if node.tiling_dimensions["L3"]["output_dimensions"] != node.tiling_dimensions["L2"]["output_dimensions"]:
+${int(node.tiling_dimensions["L3"]["output_activation_memory"])}${'' if loop.last else ', '}\
+% else:
+0${'' if loop.last else ', '}\
+% endif
+% endfor
+};
+% endif
 static int layer_with_weights[${len(DORY_HW_graph)}] = {\
 % for node in DORY_HW_graph:
 % if 'Conv' in node.name or 'FullyConnected' in node.name:

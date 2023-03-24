@@ -20,4 +20,5 @@ typedef struct {
 
 void print_perf(const char *name, const int cycles, const int macs);
 void checksum(const char *name, const uint8_t *d, size_t size, uint32_t sum_true);
+void checksumL3(const char *name, uint32_t L3_d, const uint8_t *L2_d, size_t size, uint32_t sum_true);
 #endif
