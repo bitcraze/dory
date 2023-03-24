@@ -225,24 +225,25 @@ void ${prefix}network_run_cluster(void *args) {
 
 % if 'Check_all' in verbose_level:
 #ifdef VERBOSE
-% if l3_supported:
-    if (L3_input_layers[i] == 1)
-      checksumL3("L3 input", L3_input, L2_input, L3_activations_size[i], activations_checksum[i][exec]);
-    else
-% endif
     if (i == 0 || branch_change[i-1] == 0) {
-      checksum("L2 input", L2_input, activations_size[i], activations_checksum[i][exec]);
 % if l3_supported:
-      if (allocate_layer[i] == 1)
-% else:
-      if (layer_with_weights[i])
-% endif
-        checksum("L2 weights", L2_weights, weights_size[i], weights_checksum[i]);
+      if (L3_input_layers[i] == 1)
+        checksumL3("L3 input", L3_input, L2_input, L3_activations_size[i], activations_checksum[i][exec]);
       else
-        printf("Weights in L3\n");
-    }
-    else
+% endif
+        checksum("L2 input", L2_input, activations_size[i], activations_checksum[i][exec]);
+
+      if (layer_with_weights[i]) {
+% if l3_supported:
+        if (allocate_layer[i] == 0)
+          printf("Weights in L3\n");
+        else
+% endif
+          checksum("L2 weights", L2_weights, weights_size[i], weights_checksum[i]);
+      }
+    } else {
       printf("Switching branch, already checked activation\n");
+    }
 #endif
 % endif
 
