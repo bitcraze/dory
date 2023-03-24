@@ -236,7 +236,7 @@ void ${prefix}network_run_cluster(void *args) {
       if (layer_with_weights[i]) {
 % if l3_supported:
         if (allocate_layer[i] == 0)
-          printf("Weights in L3\n");
+          checksumL3("L3 weights", L3_weights_curr, L2_weights, L3_weights_size[weight_l_cnt], weights_checksum[i]);
         else
 % endif
           checksum("L2 weights", L2_weights, weights_size[i], weights_checksum[i]);
