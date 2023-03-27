@@ -67,7 +67,7 @@ def print_template_network(
     tk['fc_frequency'] = HW_description["core frequency"]
     tk['cl_frequency'] = HW_description["accelerator frequency"]
     tk['sdk'] = HW_description["software development kit"]["name"]
-    list_h = list(set(list_h))
+    list_h = list(set(list_h)) # TODO: sort me
     tk['list_h'] = list_h
     tk['func_name'] = list_name
     tk['n_inputs'] = graph[0].n_test_inputs

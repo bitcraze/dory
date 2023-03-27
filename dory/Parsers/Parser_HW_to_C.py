@@ -47,7 +47,7 @@ class Parser_HW_to_C:
 
     def adding_numbers_to_layers(self):
         for i, node in enumerate(self.HWgraph):
-            node.name = node.name + str(i)
+            node.name = f'layer{i}_{node.name}'
 
     def mapping_network_to_C_file(self):
         print("\nGenerating the .c file of the network.")
