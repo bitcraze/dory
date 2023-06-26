@@ -1,6 +1,18 @@
 #include "dory_dma.h"
 
-#include "pmsis.h"
+#include <pmsis.h>
+
+// FIXME: provide an integer implementation of log2 instead of using the float one from math.h
+// See: https://stackoverflow.com/a/11376759/1821284
+// #define LOG2(X) ((unsigned) (8*sizeof (unsigned long long) - __builtin_clzll((X)) - 1))
+//
+// CV32E40P instruction (i.e. rebranded RI5CY): cv.clb rD, rs1
+// https://docs.openhwgroup.org/projects/cv32e40p-user-manual/en/latest/instruction_set_extensions.html#bit-manipulation-operations
+// 
+// PULP builtin: should be __builtin_pulp_clb
+// * rs1 should be 0 (count leading zeros)
+// * see gap-riscv-gnu-toolchain/riscv-gcc/gcc/config/riscv/pulp_builtins.def
+#include <math.h>
 
 #ifndef MCHAN_BASE_ADDR
 // FIXME: For GAP9, this must point to ARCHI_MCHAN_EXT_ADDR!!!
@@ -15,7 +27,6 @@
 #endif
 #include "mchan.h"
 
-
 #if   defined(MCHAN_POLLED)
 #define MCHAN_FLAGS    (MCHAN_CMD_FLAG_INCREMENTAL)
 #elif defined(MCHAN_EVENT)
@@ -27,7 +38,12 @@
 #define MCHAN_FLAGS_1D (MCHAN_FLAGS)
 #define MCHAN_FLAGS_2D (MCHAN_FLAGS | MCHAN_CMD_FLAG_2D_TRANSFER_EXTERNAL)
 
-#define MIN(a,b) ((a)<(b)?(a):(b))
+#define MIN(x, y)           \
+  ({                        \
+    __typeof__(x) _x = (x); \
+    __typeof__(y) _y = (y); \
+    _x < _y ? _x : _y;      \
+  })
 
 void dory_dma_memcpy_hwc_to_chw(DMA_copy *copy){
 #ifdef SINGLE_CORE_DMA

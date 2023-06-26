@@ -15,40 +15,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-
-CORE ?= 1
-
 APP = main
-APP_SRCS := $(wildcard src/*.c)
-# -O2 with -fno-indirect-inlining is just as fast as -O3 and reduces code size considerably
-# by not inlining of small functions in the management code
-APP_CFLAGS += -DNUM_CORES=$(CORE) -Iinc -O2 -fno-indirect-inlining -flto -w
-APP_LDFLAGS += -lm -Wl,--print-memory-usage -flto
-FLASH_TYPE ?= HYPERFLASH
-RAM_TYPE ?= HYPERRAM
+APP_SRCS := main.c
 
-% if sdk == 'pulp-sdk':
-APP_CFLAGS += -DPULP_SDK=1
-
-CONFIG_HYPERRAM = 1
-CONFIG_HYPERFLASH = 1
-% elif sdk == 'gap_sdk':
-APP_CFLAGS += -DGAP_SDK=1
-% endif
-
-ifeq '$(FLASH_TYPE)' 'MRAM'
-READFS_FLASH = target/chip/soc/mram
-endif
-
-
-APP_CFLAGS += -DFLASH_TYPE=$(FLASH_TYPE) -DUSE_$(FLASH_TYPE) -DUSE_$(RAM_TYPE)
-% if blocking_dma:
-APP_CFLAGS += -DALWAYS_BLOCK_DMA_TRANSFERS
-% endif
-% if single_core_dma:
-APP_CFLAGS += -DSINGLE_CORE_DMA
-% endif
-
-include ${prefix}vars.mk
+NETWORK_DIR = ..
+include $(NETWORK_DIR)/network.mk
 
 include $(RULES_DIR)/pmsis_rules.mk

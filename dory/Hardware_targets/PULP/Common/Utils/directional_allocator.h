@@ -29,12 +29,8 @@
 #ifndef _DIRECTIONAL_ALLOCATOR_H
 #define _DIRECTIONAL_ALLOCATOR_H
 
-#define NULL (void *)0
-
-
 static void *directional_mem_begin = NULL;
 static void *directional_mem_end = NULL;
-
 
 static void directional_allocator_init(void *begin, int size) {
     directional_mem_begin = begin;

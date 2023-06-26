@@ -17,55 +17,81 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 <%
 l3_supported = DORY_HW_graph[0].HW_description['memory']['levels'] > 2
 %>\
 #define DEFINE_CONSTANTS
+
+#include "${prefix}network.h"
+
+#include "directional_allocator.h"
+#include "mem.h"
+#include "net_utils.h"
+
 %if not l3_supported:
 #include "${prefix}weights.h"
 %endif
-#include "net_utils.h"
-#include "pmsis.h"
-#include "${prefix}network.h"
-#include "directional_allocator.h"
-#include "mem.h"
-#include <string.h>
 % for layer in list_h:
 #include "${layer}"
 % endfor
 
+#include <pmsis.h>
+
+#include <string.h>
+
 % if sdk == 'pulp-sdk':
 #define ICACHE_CTRL_UNIT 0x10201400
 #define ICACHE_PREFETCH ICACHE_CTRL_UNIT + 0x1C
-% endif
+
+% endif\
 
 % if verbose:
-#define VERBOSE 1
-% endif
+#define NETWORK_VERBOSE 1
+
+% endif\
 
 % if l3_supported:
 #define L3_WEIGHTS_SIZE 4000000
 #define L3_INPUT_SIZE 1500000
 #define L3_OUTPUT_SIZE 1500000
 % endif
+#define L2_BUFFER_SIZE ${l2_buffer_size}
+
+typedef struct network_args_s {
+  const void *l2_input;
+  void *l2_output;
+  void *l2_buffer;
+  size_t l2_buffer_size;
+  int exec;
+} network_args_t;
+
+static network_args_t network_args;
+static struct pi_cluster_task network_task;
+
 static void *L3_weights = NULL;
 static void *L3_input = NULL;
 static void *L3_output = NULL;
+static void *L2_buffer = NULL;
 % if 'Yes' in performance or 'Perf_final' in verbose_level:
 int ${prefix}cycle_network_execution;
 % endif
-% if l3_supported:
-/* Moves the weights and the biases from hyperflash to hyperram */
-void ${prefix}network_initialize() {
 
+static void network_run_cluster(void *network_args);
+static void execute_layer_fork(void *layer_args);
+
+void ${prefix}network_init() {
+% if l3_supported:
+  // Load weights and biases from HyperFlash to HyperRAM
   L3_weights = ram_malloc(L3_WEIGHTS_SIZE);
   L3_input = ram_malloc(L3_INPUT_SIZE);
   L3_output = ram_malloc(L3_OUTPUT_SIZE);
 
-#ifdef VERBOSE
-  printf("\nL3 Buffer alloc initial\t@ %d:\t%s\n", (unsigned int)L3_weights, L3_weights?"Ok":"Failed");
-  printf("\nL3 Buffer alloc initial\t@ %d:\t%s\n", (unsigned int)L3_input, L3_input?"Ok":"Failed");
-  printf("\nL3 Buffer alloc initial\t@ %d:\t%s\n", (unsigned int)L3_output, L3_output?"Ok":"Failed");
+#ifdef NETWORK_VERBOSE
+  printf("\n");
+  printf("L3 Buffer alloc initial\t@ %d:\t%s\n", (unsigned int)L3_weights, L3_weights?"Ok":"Failed");
+  printf("L3 Buffer alloc initial\t@ %d:\t%s\n", (unsigned int)L3_input, L3_input?"Ok":"Failed");
+  printf("L3 Buffer alloc initial\t@ %d:\t%s\n", (unsigned int)L3_output, L3_output?"Ok":"Failed");
 #endif
 
   void *w_ptr = L3_weights;
@@ -74,79 +100,51 @@ void ${prefix}network_initialize() {
     L3_weights_size[i] = size;
     w_ptr += size;
   }
+
+% endif\
+
+  L2_buffer = pi_l2_malloc(L2_BUFFER_SIZE);
+#ifdef NETWORK_VERBOSE
+  printf("\n");
+  printf("L2 Buffer alloc initial\t@ 0x%08x:\t%s\n", (unsigned int)L2_buffer, L2_buffer?"Ok":"Failed");
+#endif
 }
-% endif
+
+void ${prefix}network_terminate() {
+  pi_l2_free(L2_buffer, L2_BUFFER_SIZE);
 
 % if l3_supported:
-/* Remove RAM memory */
-void ${prefix}network_terminate() {
-  % if l3_supported:
+  // Free HyperRAM memory
   ram_free(L3_weights, L3_WEIGHTS_SIZE);
   ram_free(L3_input, L3_INPUT_SIZE);
   ram_free(L3_output, L3_OUTPUT_SIZE);
-  % endif
-}
 % endif
-
-void ${prefix}execute_layer_fork(void *args) {
-  layer_args_t *layer_args = (layer_args_t *)args;
-  if (pi_core_id() == 0) layer_args->L1_buffer = pmsis_l1_malloc(${l1_buffer});
-
-  switch (layer_args->layer_id)
-  {
-% for i in range(len(DORY_HW_graph)):
-    case ${i}:
-      pi_cl_team_fork(NUM_CORES, (void *)${func_name[i]}, args);
-      break;
-% endfor
-  }
-
-  if (pi_core_id() == 0) pmsis_l1_malloc_free(layer_args->L1_buffer, ${l1_buffer});
 }
 
-void ${prefix}network_run(void *l2_buffer, size_t l2_buffer_size, void *l2_final_output, int exec${", void *L2_input_h" if not l3_supported else ""})
+void ${prefix}network_run_async(const void *l2_input, void *l2_output, int exec, pi_device_t *cluster, pi_task_t *done_task)
 {
-  struct pi_device cluster_dev = {0};
-  struct pi_cluster_conf conf;
-  struct pi_cluster_task cluster_task = {0};
-  // First open the cluster
-  pi_cluster_conf_init(&conf);
-  conf.id=0;
-<%
-    n_args = 4 if l3_supported else 5
-%>\
-  unsigned int args[${n_args}];
-  args[0] = (unsigned int) l2_buffer;
-  args[1] = (unsigned int) l2_buffer_size;
-  args[2] = (unsigned int) l2_final_output;
-  args[3] = (unsigned int) exec;
-  % if not l3_supported:
-  args[4] = (unsigned int) L2_input_h;
-  % endif
-  // open cluster...
-  pi_cluster_task(&cluster_task, ${prefix}network_run_cluster, args);
-  pi_open_from_conf(&cluster_dev, &conf);
-  if (pi_cluster_open(&cluster_dev))
-    return;
-  // Then offload an entry point, this will get executed on the cluster controller
-  cluster_task.stack_size = ${master_stack};
-  cluster_task.slave_stack_size = ${slave_stack};
-  pi_cluster_send_task_to_cl(&cluster_dev, &cluster_task);
-  pi_cluster_close(&cluster_dev);
-  % if 'Perf_final' in verbose_level:
-  print_perf("Final", ${prefix}cycle_network_execution, ${MACs});
-  % endif
+  network_args = (network_args_t){
+    .l2_input = l2_input, 
+    .l2_output = l2_output,
+    .l2_buffer = L2_buffer,
+    .l2_buffer_size = L2_BUFFER_SIZE,
+    .exec = exec
+  };
+
+  pi_cluster_task(&network_task, network_run_cluster, &network_args);
+  network_task.stack_size = ${master_stack};
+  network_task.slave_stack_size = ${slave_stack};
+
+  pi_cluster_send_task_to_cl_async(cluster, &network_task, done_task);
+
+% if 'Perf_final' in verbose_level:
+  // print_perf("Final", ${prefix}cycle_network_execution, ${MACs});
+% endif
 }
 
-void ${prefix}network_run_cluster(void *args) {
-  unsigned int * real_args = (unsigned int *) args;
-  void * l2_buffer = (void *) real_args[0];
-  size_t l2_buffer_size = (size_t) real_args[1];
-  void * l2_final_output = (void *) real_args[2];
-  int exec = (int) real_args[3];
-  % if not l3_supported:
-  void * L2_input_h = (void *)real_args[4];
-  % endif
+static void network_run_cluster(void *network_args) {
+  network_args_t *args = (network_args_t *)network_args;
+  int exec = args->exec;
 /*
   - initial buffer allocation L2 and L1
   - variable declaration
@@ -180,10 +178,7 @@ void ${prefix}network_run_cluster(void *args) {
 /* ---------------------------------- */
 /* -------- SECTION 1 BEGIN --------- */
 /* ---------------------------------- */
-% if not l3_supported:
-  L2_input = L2_input_h;
-% endif
-  directional_allocator_init(l2_buffer, l2_buffer_size);
+  directional_allocator_init(args->l2_buffer, args->l2_buffer_size);
 
 /* ---------------------------------- */
 /* --------- SECTION 1 END ---------- */
@@ -210,9 +205,11 @@ void ${prefix}network_run_cluster(void *args) {
 */
     L2_output = dmalloc(activations_out_size[i], !dir);
 % if l3_supported:
-    // For the first layer, assumes that the input has been placed at the location returned by dmalloc (depending on dir)
-    if (i == 0 || L3_input_layers[i] == 1)
+    if (i == 0) {
+      L2_input = args->l2_input;
+    } else if (L3_input_layers[i] == 1) {
       L2_input = dmalloc(activations_size[i], dir);
+    }
 
     if (layer_with_weights[i] == 1)
       L2_weights = dmalloc(weights_size[i], dir);
@@ -224,7 +221,7 @@ void ${prefix}network_run_cluster(void *args) {
 % endif
 
 % if 'Check_all' in verbose_level:
-#ifdef VERBOSE
+#ifdef NETWORK_VERBOSE
     if (i == 0 || branch_change[i-1] == 0) {
 % if l3_supported:
       if (L3_input_layers[i] == 1)
@@ -272,11 +269,11 @@ void ${prefix}network_run_cluster(void *args) {
     pi_perf_stop();
     pi_perf_start();
 % endif
-    ${prefix}execute_layer_fork((void *) &largs);
+    execute_layer_fork((void *)&largs);
 % if 'Yes' in performance or 'Perf_final' in verbose_level:
     // performance measurements: end
     pi_perf_stop();
-    perf_cyc =  pi_perf_read(PI_PERF_CYCLES);
+    perf_cyc = pi_perf_read(PI_PERF_CYCLES);
     ${prefix}cycle_network_execution += perf_cyc;
 % endif
 
@@ -284,7 +281,7 @@ void ${prefix}network_run_cluster(void *args) {
     print_perf(Layers_name[i], perf_cyc, NODEs_MACS[i]);
 % endif
 
-#ifdef VERBOSE
+#ifdef NETWORK_VERBOSE
     printf("Layer %s %d ended\n", Layers_name[i], i);
 % if 'Check_all' in verbose_level:
 % if l3_supported:
@@ -317,7 +314,8 @@ void ${prefix}network_run_cluster(void *args) {
 % if l3_supported:
     if (layer_with_weights[i] == 1)
       dfree(weights_size[i], dir);
-    dfree(activations_size[i], dir);
+    if (i != 0)
+      dfree(activations_size[i], dir);
 % endif
     if (branch_input[i] == 1)
       dfree(bypass_dimension, dir);
@@ -368,8 +366,7 @@ void ${prefix}network_run_cluster(void *args) {
       if (L3_output_layers[i] == 1)
         dfree(activations_out_size[i], !dir);
 % else:
-
-      if  (branch_output[i]==1)
+      if (branch_output[i]==1)
       {
         left_branch_nodes = 0;
         right_branch_nodes = 0;
@@ -391,7 +388,7 @@ void ${prefix}network_run_cluster(void *args) {
           dir = !dir;
       }
 
-      if  (branch_change[i]==1)
+      if (branch_change[i]==1)
       {
         L2_input = bypass_activations;
         bypass_activations = L2_output;
@@ -410,7 +407,7 @@ void ${prefix}network_run_cluster(void *args) {
 
   //memcpy(L2_output, l2_final_output, activations_out_size[${len(DORY_HW_graph)-1}]); // BUGGY!
   for (int i=0; i<activations_out_size[${len(DORY_HW_graph)-1}]; i++)
-    *((uint8_t*)(l2_final_output+i)) = *((uint8_t*)(L2_output+i));
+    *((uint8_t*)(args->l2_output+i)) = *((uint8_t*)(L2_output+i));
 
 /* ---------------------------------- */
 /* --------- SECTION 2 END ---------- */
@@ -424,4 +421,22 @@ void ${prefix}network_run_cluster(void *args) {
 /* ---------------------------------- */
 /* --------- SECTION 3 END ---------- */
 /* ---------------------------------- */
+}
+
+static void execute_layer_fork(void *layer_args) {
+  layer_args_t *largs = (layer_args_t *)layer_args;
+  
+  if (pi_core_id() == 0)
+    largs->L1_buffer = pmsis_l1_malloc(${l1_buffer});
+
+  switch (largs->layer_id) {
+% for i in range(len(DORY_HW_graph)):
+    case ${i}:
+      pi_cl_team_fork(NUM_CORES, (void *)${func_name[i]}, largs);
+      break;
+% endfor
+  }
+
+  if (pi_core_id() == 0)
+    pmsis_l1_malloc_free(largs->L1_buffer, ${l1_buffer});
 }

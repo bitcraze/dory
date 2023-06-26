@@ -40,6 +40,21 @@ unsigned int PMU_set_voltage(unsigned int Voltage, unsigned int CheckFrequencies
 }
 % endif
 
+void cluster_init(pi_device_t *cluster) {
+    struct pi_cluster_conf cluster_conf;
+
+    pi_cluster_conf_init(&cluster_conf);
+    cluster_conf.id=0;
+    
+    pi_open_from_conf(cluster, &cluster_conf);
+
+    int32_t status = pi_cluster_open(cluster);
+    printf("Cluster init:\t%s\n", status ? "Failed" : "OK");
+
+    if (status) {
+        pmsis_exit(status);
+    }
+}
 
 int main () {
   PMU_set_voltage(1000, 0);
@@ -53,27 +68,31 @@ int main () {
     *(int*)(ICACHE_PREFETCH) = 0xFFFF;
   #endif
 % endif
+  
+  pi_device_t cluster;
+  pi_task_t network_done;
+
+  cluster_init(&cluster);
 
 /*
     Opening of Filesystem and Ram
 */
 % if l3_supported:
   mem_init();
-  ${prefix}network_initialize();
-  % endif
+% endif
+  ${prefix}network_init();
   /*
     Allocating space for input
   */
-  void *l2_buffer = pi_l2_malloc(${l2_buffer_size});
+  void *l2_input = pi_l2_malloc(${prefix.upper()}NETWORK_INPUT_SIZE);
 #ifdef VERBOSE
-  printf("\nL2 Buffer alloc initial\t@ 0x%08x:\t%s\n", (unsigned int)l2_buffer, l2_buffer?"Ok":"Failed");
+  printf("\nL2 input alloc initial\t@ 0x%08x:\t%s\n", (unsigned int)l2_input, l2_input?"Ok":"Failed");
 #endif
-  size_t l2_input_size = ${int(DORY_HW_graph[0].tiling_dimensions["L2"]["input_activation_memory"])};
   size_t input_size = 1000000;
-  % if l3_supported:
+% if l3_supported:
 
   void *ram_input = ram_malloc(input_size);
-  % endif
+% endif
 % if not single_input:
   for (int exec = 0; exec < ${n_inputs}; exec++) {
     % if l3_supported:
@@ -82,17 +101,18 @@ int main () {
 % elif l3_supported:
       load_file_to_ram(ram_input, "${prefix}inputs.hex");
 % endif
-  % if l3_supported:
-      ram_read(l2_buffer, ram_input, l2_input_size);
-  % endif
-      ${prefix}network_run(l2_buffer, ${l2_buffer_size}, l2_buffer, ${"0" if single_input else "exec"}${f", {prefix}L2_input_h{' + exec * l2_input_size' if not single_input else ''}" if not l3_supported else ""});
-
-  % if not single_input:
+% if l3_supported:
+      ram_read(l2_input, ram_input, ${prefix.upper()}NETWORK_INPUT_SIZE);
+% endif
+      ${prefix}network_run_async(l2_input, l2_input, ${"0" if single_input else "exec"}, &cluster, pi_task_block(&network_done));
+      pi_task_wait_on(&network_done);
+% if not single_input:
   }
-  % endif
-  % if l3_supported:
+% endif
+
+% if l3_supported:
   ram_free(ram_input, input_size);
+% endif
+  pi_l2_free(l2_input, ${prefix.upper()}NETWORK_INPUT_SIZE);
   ${prefix}network_terminate();
-  % endif
-  pi_l2_free(l2_buffer, ${l2_buffer_size});
 }

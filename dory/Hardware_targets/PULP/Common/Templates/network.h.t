@@ -21,25 +21,48 @@
 #define __${prefix.upper()}NETWORK_H__
 
 % if sdk == 'gap_sdk':
-#include "pulp.h"
-% endif
+#include <pmsis.h>
+
+% endif\
+
 <%
    l3_supported = DORY_HW_graph[0].HW_description['memory']['levels'] > 2
    single_input = n_inputs==1
 %>\
 % if not l3_supported:
 #include "${prefix}weights_definition.h"
-% endif
+
+% endif\
+
 #include <stddef.h>
 
-
-% if l3_supported:
+void ${prefix}network_init();
 void ${prefix}network_terminate();
-void ${prefix}network_initialize();
-% endif
-void ${prefix}network_run_cluster(void * args);
-void ${prefix}network_run(void *l2_buffer, size_t l2_buffer_size, void *l2_final_output, int exec${", void *L2_input_h" if not l3_supported else ""});
-void ${prefix}execute_layer_fork(void *arg);
+void ${prefix}network_run_async(const void *l2_input, void *l2_output, int exec, pi_device_t *cluster, pi_task_t *done_task);
+
+// Expected size of the L2 buffer used for intermediate computation
+#define ${prefix.upper()}NETWORK_L2_BUFFER_SIZE (${l2_buffer_size}) // [bytes]
+
+// Properties of the network input tensor
+<%
+  import math
+  input_node = DORY_HW_graph[0]
+  input_type = f"{input_node.input_activation_type}{input_node.input_activation_bits}_t"
+  input_count = input_node.input_channels * math.prod(input_node.input_dimensions)
+%>\
+#define ${prefix.upper()}NETWORK_INPUT_TYPE ${input_type}
+#define ${prefix.upper()}NETWORK_INPUT_COUNT (${input_count}) // [elements]
+#define ${prefix.upper()}NETWORK_INPUT_SIZE (${prefix.upper()}NETWORK_INPUT_COUNT * sizeof(${prefix.upper()}NETWORK_INPUT_TYPE)) // [bytes]
+
+// Properties of the network output tensor
+<%
+  output_node = DORY_HW_graph[-1]
+  output_type = f"{output_node.output_activation_type}{output_node.output_activation_bits}_t"
+  output_count = output_node.output_channels * math.prod(output_node.output_dimensions)
+%>\
+#define ${prefix.upper()}NETWORK_OUTPUT_TYPE ${output_type}
+#define ${prefix.upper()}NETWORK_OUTPUT_COUNT (${output_count}) // [elements]
+#define ${prefix.upper()}NETWORK_OUTPUT_SIZE (${prefix.upper()}NETWORK_OUTPUT_COUNT * sizeof(${prefix.upper()}NETWORK_OUTPUT_TYPE)) // [bytes]
 
 % if l3_supported and not single_input:
 static char * ${prefix}Input_names[${n_inputs}] = { \
@@ -48,7 +71,8 @@ static char * ${prefix}Input_names[${n_inputs}] = { \
   % endfor
   "${f"{prefix}inputs_{n_inputs-1}.hex"}"
 };
-% endif
+
+% endif\
 
 #ifdef DEFINE_CONSTANTS
 % if l3_supported:

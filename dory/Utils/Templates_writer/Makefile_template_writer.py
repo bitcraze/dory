@@ -56,5 +56,6 @@ def print_template_Makefile(
     tmpl = Template(filename=os.path.join(root, "../../Hardware_targets", HW_description["name"], template_location_rel))
     s = tmpl.render(**tk)
     save_string = os.path.join(app_directory, save_string)
+    os.makedirs(os.path.dirname(save_string), exist_ok=True)
     with open(save_string, "w") as f:
         f.write(s)

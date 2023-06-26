@@ -67,7 +67,7 @@ def print_template_network(
     tk['fc_frequency'] = HW_description["core frequency"]
     tk['cl_frequency'] = HW_description["accelerator frequency"]
     tk['sdk'] = HW_description["software development kit"]["name"]
-    list_h = list(set(list_h)) # TODO: sort me
+    list_h = sorted(list(set(list_h)))
     tk['list_h'] = list_h
     tk['func_name'] = list_name
     tk['n_inputs'] = graph[0].n_test_inputs
@@ -96,6 +96,7 @@ def print_template_network(
 
     tmpl = Template(filename=os.path.join(root, "../../Hardware_targets", HW_description["name"], "Templates/main_template.c"))
     s = tmpl.render(verbose_log=l, **tk)
-    save_string = os.path.join(app_directory, src_dir_rel, prefix + 'main.c')
+    save_string = os.path.join(app_directory, 'example/main.c')
+    os.makedirs(os.path.dirname(save_string), exist_ok=True)
     with open(save_string, "w") as f:
         f.write(s)

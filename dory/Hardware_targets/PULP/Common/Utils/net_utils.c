@@ -2,7 +2,14 @@
 
 #include "mem.h"
 
-#define MIN(a,b) ((a)<(b)?(a):(b))
+#include <stdio.h>
+
+#define MIN(x, y)           \
+  ({                        \
+    __typeof__(x) _x = (x); \
+    __typeof__(y) _y = (y); \
+    _x < _y ? _x : _y;      \
+  })
 
 void print_perf(const char *name, const int cycles, const int macs) {
   float perf = (float) macs / cycles;

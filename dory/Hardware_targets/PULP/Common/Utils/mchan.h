@@ -14,10 +14,15 @@
 #error "[mchan.h] MCHAN_EVENT_BIT should be defined when using events as signalization!"
 #endif
 
-#include "pmsis.h"
+#include <pmsis.h>
 
-#define MCHAN_CMD_OFFSET 0
-#define MCHAN_STATUS_OFFSET 4
+#ifndef MCHAN_CMD_OFFSET
+#error "[mchan.h] MCHAN_CMD_OFFSET not defined!"
+#endif
+
+#ifndef MCHAN_STATUS_OFFSET
+#error "[mchan.h] MCHAN_STATUS_OFFSET not defined!"
+#endif
 
 #define MCHAN_CMD_ADDR (MCHAN_BASE_ADDR + MCHAN_CMD_OFFSET)
 #define MCHAN_STATUS_ADDR (MCHAN_BASE_ADDR + MCHAN_STATUS_OFFSET)

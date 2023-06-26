@@ -37,7 +37,7 @@ class C_Parser_PULP(Parser_HW_to_C):
         self.precision_library = precision_library
         self.source_Constant_bits_library = config_file["BNRelu_bits"]
         self.config_file = config_file
-        super().__init__(graph, os.path.join(config_file_dir, os.path.dirname(config_file["onnx_file"])), HW_description, verbose_level, perf_layer, "Makefile", app_directory, n_inputs)
+        super().__init__(graph, os.path.join(config_file_dir, os.path.dirname(config_file["onnx_file"])), HW_description, verbose_level, perf_layer, "example/Makefile", app_directory, n_inputs)
         try:
             db = HW_description['double_buffering']
         except KeyError:
@@ -67,11 +67,15 @@ class C_Parser_PULP(Parser_HW_to_C):
             files = os.path.join(root, "../Backend_Kernels/pulp-nn-mixed/XpulpNN/")
         if os.listdir(os.path.join(files, "{}bit/include".format(self.source_Constant_bits_library)))[0] not in os.listdir(self.inc_dir):
             for file in os.listdir(os.path.join(files, "{}bit/include".format(self.source_Constant_bits_library))):
+                if file.endswith('.py'):
+                    continue
                 file_to_copy = os.path.join(files, "{}bit/include".format(self.source_Constant_bits_library), file)
                 os.system('cp "{}" {}'.format(file_to_copy, os.path.join(self.app_directory, self.inc_dir_rel)))
         if self.precision_library == "8bit":
             if os.listdir(os.path.join(files, "{}bit/src".format(self.source_Constant_bits_library)))[0] not in os.listdir(os.path.join(self.app_directory, self.src_dir_rel)):
                 for file in os.listdir(os.path.join(files, "{}bit/src".format(self.source_Constant_bits_library))):
+                    if file.endswith('.py'):
+                        continue
                     file_to_copy = os.path.join(files, "{}bit/src".format(self.source_Constant_bits_library), file)
                     os.system('cp "{}" {}'.format(file_to_copy, os.path.join(self.app_directory, self.src_dir_rel)))
         elif self.precision_library in ["mixed-sw", "mixed-hw"]:
@@ -157,9 +161,9 @@ class C_Parser_PULP(Parser_HW_to_C):
         Makefile_writer.print_template_Makefile(
             self.HWgraph,
             self.HW_description,
-            prefix+"vars.mk",
+            "network.mk",
             self.app_directory,
-            template_location_rel="Templates/vars.mk_template")
+            template_location_rel="Templates/network.mk_template")
 
 
 
