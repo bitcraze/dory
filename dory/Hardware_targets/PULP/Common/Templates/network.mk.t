@@ -2,8 +2,8 @@ CORE ?= 1
 FLASH_TYPE ?= HYPERFLASH
 RAM_TYPE ?= HYPERRAM
 
-APP_SRCS += $(wildcard $(NETWORK_DIR)/src/*.c)
-APP_CFLAGS += -I$(NETWORK_DIR)/inc
+APP_SRCS += $(wildcard $(${network_dir_var})/src/*.c)
+APP_CFLAGS += -I$(${network_dir_var})/inc
 APP_LDFLAGS += -lm
 
 APP_CFLAGS += -DNUM_CORES=$(CORE)
@@ -36,17 +36,17 @@ APP_CFLAGS += -DSINGLE_CORE_DMA
 
 % if do_flash:
 % for layer in layers_w:
-FLASH_FILES += $(NETWORK_DIR)/hex/${layer}
+${flash_files_var} += $(${network_dir_var})/hex/${layer}
 % endfor
 % if n_inputs > 1:
 % for n_in in range(n_inputs):
-FLASH_FILES += $(NETWORK_DIR)/hex/${prefix}inputs_${n_in}.hex
+${flash_files_var} += $(${network_dir_var})/hex/${prefix}inputs_${n_in}.hex
 % endfor
 % else:
-FLASH_FILES += $(NETWORK_DIR)/hex/${prefix}inputs.hex
+${flash_files_var} += $(${network_dir_var})/hex/${prefix}inputs.hex
 % endif
 
-READFS_FILES += $(FLASH_FILES)
+READFS_FILES += $(${flash_files_var})
 % endif
 % if sdk == 'gap_sdk':
 APP_CFLAGS += -DFS_READ_FS

@@ -52,6 +52,11 @@ def print_template_Makefile(
         print("Makefile template writer: key 'single_core_dma' not found in HW description, using multi-core transfers!")
         single_core_dma = False
     tk['single_core_dma'] = single_core_dma
+
+    prefix_up = tk['prefix'].upper()
+    tk['network_dir_var'] = f'{prefix_up}NETWORK_DIR'
+    tk['flash_files_var'] = f'{prefix_up}FLASH_FILES'
+
     root = os.path.realpath(os.path.dirname(__file__))
     tmpl = Template(filename=os.path.join(root, "../../Hardware_targets", HW_description["name"], template_location_rel))
     s = tmpl.render(**tk)

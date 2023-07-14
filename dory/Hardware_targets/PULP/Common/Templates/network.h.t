@@ -38,7 +38,7 @@
 
 void ${prefix}network_init();
 void ${prefix}network_terminate();
-void ${prefix}network_run_async(const void *l2_input, void *l2_output, int exec, pi_device_t *cluster, pi_task_t *done_task);
+void ${prefix}network_run_async(const void *l2_input, void *l2_output, void *l2_buffer, size_t l2_buffer_size, int exec, pi_device_t *cluster, pi_task_t *done_task);
 
 // Expected size of the L2 buffer used for intermediate computation
 #define ${prefix.upper()}NETWORK_L2_BUFFER_SIZE (${l2_buffer_size}) // [bytes]
@@ -171,9 +171,9 @@ ${int(node.tiling_dimensions["L2"]["weight_memory"] + node.tiling_dimensions["L2
 static int activations_checksum[${len(DORY_HW_graph)}][${DORY_HW_graph[0].n_test_inputs}] = {
 % for i in range(len(DORY_HW_graph)):
   {\
-  % for j in range(DORY_HW_graph[0].n_test_inputs):
-  ${DORY_HW_graph[i].check_sum_in[j]}${", " if j != DORY_HW_graph[0].n_test_inputs-1 else ""}  \
-  % endfor
+% for j in range(DORY_HW_graph[0].n_test_inputs):
+  ${DORY_HW_graph[i].check_sum_in[j]}${", " if j != DORY_HW_graph[0].n_test_inputs-1 else ""}\
+% endfor
   }${"," if i != len(DORY_HW_graph)-1 else ""}
 % endfor
 };
@@ -207,9 +207,9 @@ ${node.outshift["value"]}${'' if loop.last else ', '}\
 static int activations_out_checksum[${len(DORY_HW_graph)}][${DORY_HW_graph[0].n_test_inputs}] = {
 % for i in range(len(DORY_HW_graph)):
   {\
-  % for j in range(DORY_HW_graph[0].n_test_inputs):
-  ${DORY_HW_graph[i].check_sum_out[j]}${", " if j != DORY_HW_graph[0].n_test_inputs-1 else ""} \
-    % endfor
+% for j in range(DORY_HW_graph[0].n_test_inputs):
+  ${DORY_HW_graph[i].check_sum_out[j]}${", " if j != DORY_HW_graph[0].n_test_inputs-1 else ""}\
+% endfor
   }${"," if i != len(DORY_HW_graph)-1 else ""}
 % endfor
 };

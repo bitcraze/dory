@@ -190,7 +190,7 @@ void __attribute__ ((noinline)) ${func_name_L3}(void *args)
     % if n_tile_x > 1 or n_tile_W > 1:
     tile_args.L2_input = db[i_db_x].x;
     % else:
-    tile_args.L2_input = j == 0 ? db[i_db_x].x :
+    tile_args.L2_input = j == 0 ? (unsigned int)db[i_db_x].x :
       dory_get_tile_3d(db[i_db_x].x, j, 0, 0, ${h_in}, ${w_in}, ${n_in}, ${w_in}, ${n_in}, ${conv_overlap1}, ${conv_overlap2},0, ${padding}, 0, 0, ${x_data_size_byte});
     % endif
     tile_args.L2_output = dory_get_tile_3d(db[i_db_y].y, ${0 if n_tile_y > 1 else 'j'}, 0, k, ${h_out}, ${w_out}, ${n_out}, ${w_out}, ${n_out * n_tile_W}, 0, 0, 0, 0, 0, 0, ${y_data_size_byte});

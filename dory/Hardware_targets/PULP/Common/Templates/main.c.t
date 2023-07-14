@@ -81,6 +81,14 @@ int main () {
   mem_init();
 % endif
   ${prefix}network_init();
+    
+  size_t l2_buffer_size = ${prefix.upper()}NETWORK_L2_BUFFER_SIZE;
+  void *l2_buffer = pi_l2_malloc(l2_buffer_size);
+  printf("Network:\t\t\t%s, %dB @ L2, 0x%08x\n", l2_buffer?"OK":"Failed", l2_buffer_size, l2_buffer);
+  if (!l2_buffer) {
+      pmsis_exit(-1);
+  }
+
   /*
     Allocating space for input
   */
@@ -104,7 +112,7 @@ int main () {
 % if l3_supported:
       ram_read(l2_input, ram_input, ${prefix.upper()}NETWORK_INPUT_SIZE);
 % endif
-      ${prefix}network_run_async(l2_input, l2_input, ${"0" if single_input else "exec"}, &cluster, pi_task_block(&network_done));
+      ${prefix}network_run_async(l2_input, l2_input, l2_buffer, l2_buffer_size, ${"0" if single_input else "exec"}, &cluster, pi_task_block(&network_done));
       pi_task_wait_on(&network_done);
 % if not single_input:
   }

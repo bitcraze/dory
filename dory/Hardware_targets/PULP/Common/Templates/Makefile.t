@@ -18,7 +18,7 @@
 APP = main
 APP_SRCS := main.c
 
-NETWORK_DIR = ..
-include $(NETWORK_DIR)/network.mk
+${network_dir_var} = ..
+include $(${network_dir_var})/network.mk
 
 include $(RULES_DIR)/pmsis_rules.mk

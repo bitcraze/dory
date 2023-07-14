@@ -3,6 +3,13 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#define ASSERTION_FAILURE(...)                               \
+    ({                                                       \
+        printf("[ASSERT %s:%d] ", __FUNCTION__, __LINE__);   \
+        printf(__VA_ARGS__);                                 \
+        pmsis_exit(-1);                                      \
+    })
+
 typedef struct {
   unsigned int L3_input;
   unsigned int L3_output;

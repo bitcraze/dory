@@ -52,11 +52,10 @@ l3_supported = DORY_HW_graph[0].HW_description['memory']['levels'] > 2
 % endif\
 
 % if l3_supported:
-#define L3_WEIGHTS_SIZE 4000000
-#define L3_INPUT_SIZE 1500000
-#define L3_OUTPUT_SIZE 1500000
+#define L3_WEIGHTS_SIZE (${l3_weigths_size})
+#define L3_INPUT_SIZE (${l3_input_size})
+#define L3_OUTPUT_SIZE (${l3_output_size})
 % endif
-#define L2_BUFFER_SIZE ${l2_buffer_size}
 
 typedef struct network_args_s {
   const void *l2_input;
@@ -72,7 +71,6 @@ static struct pi_cluster_task network_task;
 static void *L3_weights = NULL;
 static void *L3_input = NULL;
 static void *L3_output = NULL;
-static void *L2_buffer = NULL;
 % if 'Yes' in performance or 'Perf_final' in verbose_level:
 int ${prefix}cycle_network_execution;
 % endif
@@ -89,9 +87,9 @@ void ${prefix}network_init() {
 
 #ifdef NETWORK_VERBOSE
   printf("\n");
-  printf("L3 Buffer alloc initial\t@ %d:\t%s\n", (unsigned int)L3_weights, L3_weights?"Ok":"Failed");
-  printf("L3 Buffer alloc initial\t@ %d:\t%s\n", (unsigned int)L3_input, L3_input?"Ok":"Failed");
-  printf("L3 Buffer alloc initial\t@ %d:\t%s\n", (unsigned int)L3_output, L3_output?"Ok":"Failed");
+  printf("L3 Buffer alloc initial\t@ 0x%08x:\t%s\n", (unsigned int)L3_weights, L3_weights?"Ok":"Failed");
+  printf("L3 Buffer alloc initial\t@ 0x%08x:\t%s\n", (unsigned int)L3_input, L3_input?"Ok":"Failed");
+  printf("L3 Buffer alloc initial\t@ 0x%08x:\t%s\n", (unsigned int)L3_output, L3_output?"Ok":"Failed");
 #endif
 
   void *w_ptr = L3_weights;
@@ -101,18 +99,17 @@ void ${prefix}network_init() {
     w_ptr += size;
   }
 
+  uint32_t l3_weights_size = w_ptr - L3_weights;
+  if (l3_weights_size != L3_WEIGHTS_SIZE) {
+    ASSERTION_FAILURE(
+      "L3 weights size mismatch: read %dB but expected %dB\n", l3_weights_size, L3_WEIGHTS_SIZE
+    );
+  }
 % endif\
 
-  L2_buffer = pi_l2_malloc(L2_BUFFER_SIZE);
-#ifdef NETWORK_VERBOSE
-  printf("\n");
-  printf("L2 Buffer alloc initial\t@ 0x%08x:\t%s\n", (unsigned int)L2_buffer, L2_buffer?"Ok":"Failed");
-#endif
 }
 
 void ${prefix}network_terminate() {
-  pi_l2_free(L2_buffer, L2_BUFFER_SIZE);
-
 % if l3_supported:
   // Free HyperRAM memory
   ram_free(L3_weights, L3_WEIGHTS_SIZE);
@@ -121,13 +118,18 @@ void ${prefix}network_terminate() {
 % endif
 }
 
-void ${prefix}network_run_async(const void *l2_input, void *l2_output, int exec, pi_device_t *cluster, pi_task_t *done_task)
-{
+void ${prefix}network_run_async(const void *l2_input, void *l2_output, void *l2_buffer, size_t l2_buffer_size, int exec, pi_device_t *cluster, pi_task_t *done_task) {
+  if (l2_buffer_size != ${prefix.upper()}NETWORK_L2_BUFFER_SIZE) {
+    ASSERTION_FAILURE(
+      "L2 buffer size mismatch: got %dB but expected %dB\n", l2_buffer_size, ${prefix.upper()}NETWORK_L2_BUFFER_SIZE
+    );
+  }
+
   network_args = (network_args_t){
     .l2_input = l2_input, 
     .l2_output = l2_output,
-    .l2_buffer = L2_buffer,
-    .l2_buffer_size = L2_BUFFER_SIZE,
+    .l2_buffer = l2_buffer,
+    .l2_buffer_size = l2_buffer_size,
     .exec = exec
   };
 
