@@ -53,21 +53,26 @@ def print_template_network(
     tk['slave_stack'] = HW_description["HW specific parameters"]["accelerator core1-7 stack"]
     tk['l2_buffer_size'] = HW_description["memory"]["L2"]["dimension"] - config_file["code reserved space"] 
     MACs = 0
-    l3_weigths_size = 0
+    flash_weigths_size = 0
     l3_activations_max_size = 0
     file_list_w = []
     list_h = []
     list_name = []
     for i, node in enumerate(graph):
         MACs += node.MACs
+
+        # It's not clear to me why memory is multiplied 16x for layers with group > 1, this is introduced in Layer_node.py
+        # On Flash they are definitely stored without 16x 
+        if node.group == 1:
+            flash_weight_size = node.weight_memory + node.constants_memory + node.bias_memory
+        else:
+            flash_weight_size = node.weight_memory/16 + node.constants_memory + node.bias_memory/16
+
+        flash_weight_size = int(flash_weight_size + 3) // 4 * 4
+        flash_weigths_size += flash_weight_size
+
         l2_tiling = node.tiling_dimensions["L2"]
         l3_tiling = node.tiling_dimensions["L3"]
-
-        # FIXME: this is wrong for layers with L3 tiling
-        l3_weight_size = int((l2_tiling["weight_memory"] + l2_tiling["constants_memory"] + l2_tiling["bias_memory"]) * (1 + int(l3_tiling["weights_dimensions"] != l2_tiling["weights_dimensions"])))
-        l3_weight_size = (l3_weight_size + 3) // 4 * 4
-        l3_weigths_size += l3_weight_size
-
         if l3_tiling["output_dimensions"] != l2_tiling["output_dimensions"]:
             # TODO: this wastes some memory, L3 inputs and outputs don't necessarily need to be stored simulateously
             l3_inputs_size = int(node.tiling_dimensions["L3"]["input_activation_memory"])
@@ -79,7 +84,7 @@ def print_template_network(
         list_h.append(node.prefixed_name+".h")
         list_name.append(node.prefixed_name)
     tk['MACs'] = MACs
-    tk['l3_weigths_size'] = l3_weigths_size
+    tk['flash_weigths_size'] = flash_weigths_size
     tk['l3_input_size'] = l3_activations_max_size
     tk['l3_output_size'] = l3_activations_max_size
     tk['files_list'] = utils.print_file_list(file_list_w)

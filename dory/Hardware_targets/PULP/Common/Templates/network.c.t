@@ -52,7 +52,7 @@ l3_supported = DORY_HW_graph[0].HW_description['memory']['levels'] > 2
 % endif\
 
 % if l3_supported:
-#define L3_WEIGHTS_SIZE (${l3_weigths_size})
+#define FLASH_WEIGHTS_SIZE (${flash_weigths_size})
 #define L3_INPUT_SIZE (${l3_input_size})
 #define L3_OUTPUT_SIZE (${l3_output_size})
 % endif
@@ -81,7 +81,7 @@ static void execute_layer_fork(void *layer_args);
 void ${prefix}network_init() {
 % if l3_supported:
   // Load weights and biases from HyperFlash to HyperRAM
-  L3_weights = ram_malloc(L3_WEIGHTS_SIZE);
+  L3_weights = ram_malloc(FLASH_WEIGHTS_SIZE);
   L3_input = ram_malloc(L3_INPUT_SIZE);
   L3_output = ram_malloc(L3_OUTPUT_SIZE);
 
@@ -99,10 +99,10 @@ void ${prefix}network_init() {
     w_ptr += size;
   }
 
-  uint32_t l3_weights_size = w_ptr - L3_weights;
-  if (l3_weights_size != L3_WEIGHTS_SIZE) {
+  uint32_t flash_weights_size = w_ptr - L3_weights;
+  if (flash_weights_size != FLASH_WEIGHTS_SIZE) {
     ASSERTION_FAILURE(
-      "L3 weights size mismatch: read %dB but expected %dB\n", l3_weights_size, L3_WEIGHTS_SIZE
+      "Flash weights size mismatch: read %dB but expected %dB\n", flash_weights_size, FLASH_WEIGHTS_SIZE
     );
   }
 % endif\
@@ -112,7 +112,7 @@ void ${prefix}network_init() {
 void ${prefix}network_terminate() {
 % if l3_supported:
   // Free HyperRAM memory
-  ram_free(L3_weights, L3_WEIGHTS_SIZE);
+  ram_free(L3_weights, FLASH_WEIGHTS_SIZE);
   ram_free(L3_input, L3_INPUT_SIZE);
   ram_free(L3_output, L3_OUTPUT_SIZE);
 % endif
