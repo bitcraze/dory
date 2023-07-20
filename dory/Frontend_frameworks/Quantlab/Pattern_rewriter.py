@@ -58,7 +58,13 @@ class Pattern_rewriter:
         DORY_BNRelu_node.constant_names = ["outshift"]
         for key, value in self.graph[i[0]].__dict__.items():
             if isinstance(value, dict):
-                if bool(value["value"].shape):
+                # FIXME [Elia]: this check distinguishes between BNRelu and Requant nodes.
+                # Before it was checking that mul and add had 1) only one element and 2) scalar shape,
+                # but for me Quantlib is creating the Requant node after AvgPool with a single-element 4D shape
+                # (i.e. shape [1, 1, 1, 1]). Relaxing the check here to only test if the values have one element 
+                # seems to work, but this probably should be fixed on Quantlib side.
+                # if bool(value["value"].shape):
+                if value["value"].size > 1:
                     k = value["value"]
                     DORY_BNRelu_node.k = {}
                     DORY_BNRelu_node.k["value"] = k
@@ -67,7 +73,7 @@ class Pattern_rewriter:
                 else:
                     DORY_BNRelu_node.name = "Requant"
                     DORY_BNRelu_node.op_type = "Requant"
-                    outmul = value["value"]
+                    outmul = int(value["value"].reshape([]))
                     DORY_BNRelu_node.outmul = {}
                     DORY_BNRelu_node.outmul["value"] = outmul
                     DORY_BNRelu_node.outmul["layout"] = ""
@@ -75,14 +81,15 @@ class Pattern_rewriter:
         ### l ###
         for key, value in self.graph[i[1]].__dict__.items():
             if isinstance(value, dict):
-                if bool(value["value"].shape):
+                # if bool(value["value"].shape):
+                if value["value"].size > 1:
                     l = value["value"]
                     DORY_BNRelu_node.l = {}
                     DORY_BNRelu_node.l["value"] = l
                     DORY_BNRelu_node.l["layout"] = ""
                     DORY_BNRelu_node.constant_names.append("l")
                 else:
-                    outadd = value["value"]
+                    outadd = int(value["value"].reshape([]))
                     DORY_BNRelu_node.outadd = {}
                     DORY_BNRelu_node.outadd["value"] = outadd
                     DORY_BNRelu_node.outadd["layout"] = ""
