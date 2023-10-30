@@ -59,7 +59,7 @@ void cluster_init(pi_device_t *cluster) {
 }
 
 int main () {
-  PMU_set_voltage(1000, 0);
+  PMU_set_voltage(${soc_voltage}, 0);
   pi_time_wait_us(10000);
   pi_freq_set(PI_FREQ_DOMAIN_FC, ${fc_frequency});
   pi_time_wait_us(10000);

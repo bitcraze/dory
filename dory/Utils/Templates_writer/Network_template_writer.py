@@ -89,6 +89,7 @@ def print_template_network(
     tk['l3_input_size'] = l3_activations_max_size
     tk['l3_output_size'] = l3_activations_max_size
     tk['files_list'] = utils.print_file_list(file_list_w)
+    tk['soc_voltage'] = HW_description["soc voltage"]
     tk['fc_frequency'] = HW_description["core frequency"]
     tk['cl_frequency'] = HW_description["accelerator frequency"]
     tk['sdk'] = HW_description["software development kit"]["name"]
