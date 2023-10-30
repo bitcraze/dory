@@ -125,3 +125,10 @@ def print_template_network(
     os.makedirs(os.path.dirname(save_string), exist_ok=True)
     with open(save_string, "w") as f:
         f.write(s)
+
+    tmpl = Template(filename=os.path.join(root, "../../Hardware_targets", HW_description["name"], "Templates/config_template.h"))
+    s = tmpl.render(verbose_log=l, **tk)
+    save_string = os.path.join(app_directory, 'example/config.h')
+    os.makedirs(os.path.dirname(save_string), exist_ok=True)
+    with open(save_string, "w") as f:
+        f.write(s)

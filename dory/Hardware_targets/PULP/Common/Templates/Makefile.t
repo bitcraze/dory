@@ -19,6 +19,7 @@
 
 APP = main
 APP_SRCS := main.c
+APP_CFLAGS += -I.
 
 ${network_dir_var} = ..
 include $(${network_dir_var})/network.mk

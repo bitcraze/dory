@@ -23,8 +23,9 @@
 <%
 l3_supported = DORY_HW_graph[0].HW_description['memory']['levels'] > 2
 %>\
-#define DEFINE_CONSTANTS
+#include "config.h"
 
+#define DEFINE_CONSTANTS
 #include "${prefix}network.h"
 
 #include "directional_allocator.h"
@@ -49,7 +50,15 @@ l3_supported = DORY_HW_graph[0].HW_description['memory']['levels'] > 2
 % endif\
 
 % if verbose:
-#define NETWORK_VERBOSE 1
+// Control verbose network output (default: enabled) either for this specific network with ${prefix.upper()}NETWORK_VERBOSE, or 
+// for all networks at the same time with NETWORK_VERBOSE. If both are defined, ${prefix.upper()}NETWORK_VERBOSE takes precedence.
+#ifndef ${prefix.upper()}NETWORK_VERBOSE
+  #ifdef NETWORK_VERBOSE
+    #define ${prefix.upper()}NETWORK_VERBOSE NETWORK_VERBOSE
+  #else
+    #define ${prefix.upper()}NETWORK_VERBOSE 1
+  #endif
+#endif
 
 % endif\
 
@@ -87,7 +96,7 @@ void ${prefix}network_init() {
   L3_input = ram_malloc(L3_INPUT_SIZE);
   L3_output = ram_malloc(L3_OUTPUT_SIZE);
 
-#ifdef NETWORK_VERBOSE
+#if ${prefix.upper()}NETWORK_VERBOSE
   printf("\n");
   printf("L3 Buffer alloc initial\t@ 0x%08x:\t%s\n", (unsigned int)L3_weights, L3_weights?"Ok":"Failed");
   printf("L3 Buffer alloc initial\t@ 0x%08x:\t%s\n", (unsigned int)L3_input, L3_input?"Ok":"Failed");
@@ -225,7 +234,7 @@ static void network_run_cluster(void *network_args) {
 % endif
 
 % if 'Check_all' in verbose_level:
-#ifdef NETWORK_VERBOSE
+#if ${prefix.upper()}NETWORK_VERBOSE
     if (i == 0 || branch_change[i-1] == 0) {
 % if l3_supported:
       if (L3_input_layers[i] == 1)
@@ -267,7 +276,7 @@ static void network_run_cluster(void *network_args) {
 - Execution of the layers_pointers
 */
 % if 'Yes' in performance or 'Perf_final' in verbose_level:
-    // perf measurement begin
+    // BEGIN PERFORMANCE MEASUREMENTS
     pi_perf_conf(1<<PI_PERF_CYCLES);
     pi_perf_reset();
     pi_perf_stop();
@@ -275,18 +284,17 @@ static void network_run_cluster(void *network_args) {
 % endif
     execute_layer_fork((void *)&largs);
 % if 'Yes' in performance or 'Perf_final' in verbose_level:
-    // performance measurements: end
     pi_perf_stop();
     perf_cyc = pi_perf_read(PI_PERF_CYCLES);
     ${prefix}cycle_network_execution += perf_cyc;
+    // END PERFORMANCE MEASUREMENTS
 % endif
 
+#if ${prefix.upper()}NETWORK_VERBOSE
+    printf("Layer %s %d ended\n", Layers_name[i], i);
 % if 'Yes' in performance:
     print_perf(Layers_name[i], perf_cyc, NODEs_MACS[i]);
 % endif
-
-#ifdef NETWORK_VERBOSE
-    printf("Layer %s %d ended\n", Layers_name[i], i);
 % if 'Check_all' in verbose_level:
 % if l3_supported:
     if (L3_output_layers[i] == 1) {
