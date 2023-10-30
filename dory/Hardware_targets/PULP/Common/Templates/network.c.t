@@ -149,10 +149,6 @@ void ${prefix}network_run_async(const void *l2_input, void *l2_output, void *l2_
   network_task.slave_stack_size = ${slave_stack};
 
   pi_cluster_send_task_to_cl_async(cluster, &network_task, done_task);
-
-% if 'Perf_final' in verbose_level:
-  // print_perf("Final", ${prefix}cycle_network_execution, ${MACs});
-% endif
 }
 
 static void network_run_cluster(void *network_args) {
@@ -429,6 +425,11 @@ static void network_run_cluster(void *network_args) {
 /* -------- SECTION 3 BEGIN --------- */
 /* ---------------------------------- */
 
+% if 'Perf_final' in verbose_level:
+#if ${prefix.upper()}NETWORK_VERBOSE
+  print_perf("Final", ${prefix}cycle_network_execution, ${MACs});
+#endif
+% endif
 
 /* ---------------------------------- */
 /* --------- SECTION 3 END ---------- */

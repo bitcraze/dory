@@ -12,12 +12,18 @@
   })
 
 void print_perf(const char *name, const int cycles, const int macs) {
-  float perf = (float) macs / cycles;
+  // Using fixed point arithmetic because float printf is broken on the cluster
+  // float perf = (float) macs / cycles;
+  uint64_t perf = macs * 1000ull / cycles;
+  uint32_t perf_i = (uint32_t)(perf / 1000ull);
+  uint32_t perf_f = (uint32_t)(perf - perf_i * 1000ull);
+
   printf("\n%s performance:\n", name);
   printf("  - num cycles: %d\n", cycles);
-  printf("  - MACs: %d\n", macs );
-  printf("  - MAC/cycle: %g\n", perf);
-  printf("  - n. of Cores: %d\n\n", NUM_CORES);
+  printf("  - MACs: %d\n", macs);
+  printf("  - MAC/cycle: %u.%03u\n", perf_i, perf_f);
+  printf("  - n. of Cores: %d\n", NUM_CORES);
+  printf("\n");
 }
 
 void checksum(const char *name, const uint8_t *d, size_t size, uint32_t sum_true) {
