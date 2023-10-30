@@ -1,8 +1,10 @@
 /*
- * layer_template_h.h
+ * ${func_name}.h
+ * Elia Cereda <elia.cereda@idsia.ch>
  * Alessio Burrello <alessio.burrello@unibo.it>
  *
- * Copyright (C) 2019-2020 University of Bologna
+ * Copyright (C) 2022-2023 IDSIA, USI-SUPSI
+ *               2019-2020 University of Bologna
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,6 +18,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 #ifndef __${func_name.upper()}_H__
 #define __${func_name.upper()}_H__
 
