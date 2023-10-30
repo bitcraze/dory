@@ -246,8 +246,7 @@ def create_layer(i_layer, layer_node, dory_node, network_dir, input=None, weight
     elif layer_node.output_activation_bits == 32:
         y_type = torch.int32
     else:
-        print("Unsupported output activation bitwidth")
-        sys.exit(-1)
+        sys.exit("Unsupported output activation bitwidth")
 
     
     y = y.type(y_type)

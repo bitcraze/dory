@@ -125,8 +125,7 @@ def create_layer_conv(params, index, index_out):
     node.number_of_input_constants = 1
     if node.group > 1:
         if not (node.group == node.output_channels == node.input_channels):
-            print(" Depthwise convolution with input channels != output channels != groups")
-            os._exit(0)
+            sys.exit("Depthwise convolution with input channels != output channels != groups")
     return node
 
 def create_layer_add(params, index_1, index_2, index_out):

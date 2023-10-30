@@ -41,8 +41,8 @@ class Tiler_Add_PULP():
             # L3 tiling
             tiling = self.get_tiling_Add_L2()
             return tiling
-        print("Error: Either you should be in L3-L2 tiling or L2-L1 tiling")
-        os._exit(0)
+
+        sys.exit("Error: Either you should be in L3-L2 tiling or L2-L1 tiling")
 
     def get_tiling_Add_L3(self):
         L2_memory = self.HW_node.HW_description["memory"]["L2"]["dimension"] - self.code_reserved_space
@@ -66,9 +66,8 @@ class Tiler_Add_PULP():
 
         if (buffer_total <= L2_memory) and input_L3==0:
             return ([], [self.HW_node.input_channels, self.HW_node.input_dimensions[0], self.HW_node.input_dimensions[1]], [self.HW_node.output_channels, self.HW_node.output_dimensions[0], self.HW_node.output_dimensions[1]])
-        print("  Add ERROR: no L3-L2 tiling supported. Exiting...")
-        os._exit(0)
-        return None
+
+        sys.exit("Add ERROR: no L3-L2 tiling supported. Exiting...")
 
     def get_tiling_Add_L2(self):
         # This function generate the layer function to be included in the project for the addition operation.
@@ -147,6 +146,5 @@ class Tiler_Add_PULP():
             tile_h_out = collector.Value(best_solution, tile_h_out)
             tile_w_out = collector.Value(best_solution, tile_w_out)
             return ([], [tile_n, tile_h_in, tile_w_in], [tile_n, tile_h_out, tile_w_out])
-        print("  Add ERROR: no tiling found. Exiting...")
-        os._exit(0)
-        return None
+
+        sys.exit("Add ERROR: no tiling found. Exiting...")

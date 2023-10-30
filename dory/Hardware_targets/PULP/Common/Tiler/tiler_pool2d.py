@@ -42,8 +42,8 @@ class Tiler_Pool2D_PULP():
             # L3 tiling
             tiling = self.get_tiling_pool2d_L2()
             return tiling
-        print("Error: Either you should be in L3-L2 tiling or L2-L1 tiling")
-        os._exit(0)
+
+        sys.exit("Error: Either you should be in L3-L2 tiling or L2-L1 tiling")
 
     def get_tiling_pool2d_L3(self):
         L2_memory = self.HW_node.HW_description["memory"]["L2"]["dimension"] - self.code_reserved_space
@@ -138,12 +138,8 @@ class Tiler_Pool2D_PULP():
                 tile_h_in = collector.Value(best_solution, tile_h_in)
                 tile_h_out = collector.Value(best_solution, tile_h_out)
                 return ([], [tile_n, tile_h_in, self.HW_node.input_dimensions[1]], [tile_n, tile_h_out, self.HW_node.output_dimensions[1]])
-        print("  Pool2D ERROR: no L3-L2 tiling found. Exiting...")
-        os._exit(0)
-        return None
 
-
-
+        sys.exit("Pool2D ERROR: no L3-L2 tiling found. Exiting...")
 
     def get_tiling_pool2d_L2(self):
         '''
@@ -240,6 +236,5 @@ class Tiler_Pool2D_PULP():
                 tile_w_in = inp_dim[1]
                 tile_w_out = int((tile_w_in -(ks[1] - 1) + (p[1] + p[3]) + (s[0] - 1))/s[0])
             return ([], [tile_n, tile_h_in, tile_w_in], [tile_n, tile_h_out, tile_w_out])
-        print("  Pool2d ERROR: no tiling found. Exiting...")
-        os._exit(0)
-        return None
+
+        sys.exit("Pool2d ERROR: no tiling found. Exiting...")

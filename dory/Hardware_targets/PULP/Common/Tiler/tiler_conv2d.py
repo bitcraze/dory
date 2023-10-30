@@ -38,16 +38,15 @@ class Tiler_Conv2D_PULP():
             # L3 tiling
             tiling = self.get_tiling_conv2d_L3()
             if (self.HW_node.output_channels > tiling[0][0]) and ((self.HW_node.input_dimensions[0] > tiling[1][1]) or (self.HW_node.output_dimensions[0] > tiling[2][1])):
-                print("Convolution: Tiling of weights and Input/output activation from L3 not yet working. Exiting...")
-                os._exit(0)
+                sys.exit("Convolution: Tiling of weights and Input/output activation from L3 not yet working. Exiting...")
             else:
                 return tiling
         if level == 2:
             # L3 tiling
             tiling = self.get_tiling_conv2d_L2()
             return tiling
-        print("Error: Either you should be in L3-L2 tiling or L2-L1 tiling")
-        os._exit(0)
+
+        sys.exit("Error: Either you should be in L3-L2 tiling or L2-L1 tiling")
 
 
 
@@ -207,13 +206,8 @@ class Tiler_Conv2D_PULP():
                 tile_h_in = collector.Value(best_solution, tile_h_in)
                 tile_h_out = collector.Value(best_solution, tile_h_out)
                 return ([tile_n_out, in_ch], [in_ch, tile_h_in, inp_dim[1]], [out_ch, tile_h_out, out_dim[1]])
-        print("  Conv2d ERROR: no L3-L2 tiling found. Exiting...")
-        os._exit(0)
-        return None
-
-
-
-
+        
+        sys.exit("Conv2d ERROR: no L3-L2 tiling found. Exiting...")
 
     def get_tiling_conv2d_L2(self): 
         '''
@@ -222,6 +216,9 @@ class Tiler_Conv2D_PULP():
         ###############################################
         ##### PARAMETERS INITIALIZATION ###############
         ###############################################
+        # if self.HW_node.name == 'BNReluConvolution' and self.HW_node.output_index == '2351':
+        #     print(self.HW_node.__dict__)
+
         L1_memory = self.HW_node.HW_description["memory"]["L1"]["dimension"] - self.HW_node.HW_description["HW specific parameters"]["accelerator core0 stack"] - 7 * self.HW_node.HW_description["HW specific parameters"]["accelerator core1-7 stack"]
         inp_dim = self.HW_node.tiling_dimensions["L2"]["input_dimensions"][1:]
         out_dim = self.HW_node.tiling_dimensions["L2"]["output_dimensions"][1:]
@@ -424,7 +421,5 @@ class Tiler_Conv2D_PULP():
                 tile_w_out = int((tile_w_in -(ks[1] - 1) + (p[1] + p[3]) + (s[0] - 1))/s[0])
 
             return ([tile_n_out, tile_n_in], [tile_n_in, tile_h_in, tile_w_in], [tile_n_out, tile_h_out, tile_w_out])
-        print("  Conv2d ERROR: no L2-L1 tiling found of layer {} with dimensions {} / {}, input / output channels {} / {}. Exiting...".format(self.HW_node.__dict__["name"], self.HW_node.__dict__["input_dimensions"], self.HW_node.__dict__["output_dimensions"], self.HW_node.__dict__["input_channels"], self.HW_node.__dict__["output_channels"] ))
-        os._exit(0)
-        return None
-
+        
+        sys.exit("Conv2d ERROR: no L2-L1 tiling found of layer {} with dimensions {} / {}, input / output channels {} / {}. Exiting...".format(self.HW_node.__dict__["name"], self.HW_node.__dict__["input_dimensions"], self.HW_node.__dict__["output_dimensions"], self.HW_node.__dict__["input_channels"], self.HW_node.__dict__["output_channels"] ))

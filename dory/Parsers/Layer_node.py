@@ -17,6 +17,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import sys
+
 import numpy as np
 from .DORY_node import DORY_node
 
@@ -114,8 +116,7 @@ class Layer_node(DORY_node):
         #### Adding control for layers with g > 1. Only DW (groups = input channels = output channels) and g=1 supported.
         if Layer_parameters['group'] > 1:
             if not (Layer_parameters['group'] == Layer_parameters["output_channels"] == Layer_parameters["input_channels"]):
-                print(" Depthwise convolution with input channels != output channels != groups")
-                os._exit(0)
+                sys.exit("Depthwise convolution with input channels != output channels != groups")
         self.add_existing_dict_parameter(Layer_parameters)
 
     def add_memory_and_MACs(self):
