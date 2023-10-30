@@ -133,5 +133,7 @@ size_t load_file_to_ram(const void *dest, const char *filename) {
     offset += read_bytes;
   } while (offset < size);
 
+  pi_fs_close(fd);
+
   return offset;
 }
