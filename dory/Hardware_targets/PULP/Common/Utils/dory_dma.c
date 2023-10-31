@@ -117,6 +117,15 @@ void dory_dma_memcpy_2d_async(DMA_copy *copy) {
   }
 }
 
+// BEGIN EXPERIMENTAL FIX
+// Fixes a DMA deadlock when NUM_CORES > 1 on GAP8 by ensuring dory_dma_memcpy_3d_async 
+// is run exclusively on core 0, while everything else still takes advantage of all cores.
+// No latency overhead observed due to this change.
+#ifndef SINGLE_CORE_DMA
+#define SINGLE_CORE_DMA
+#define SINGLE_CORE_DMA_OVERRIDE
+#endif
+
 void dory_dma_memcpy_3d_async(DMA_copy *copy) {
 #ifdef SINGLE_CORE_DMA
   if (pi_core_id() == 0) {
@@ -155,6 +164,11 @@ void dory_dma_memcpy_3d_async(DMA_copy *copy) {
   }
 #endif
 }
+
+#ifdef SINGLE_CORE_DMA_OVERRIDE
+#undef SINGLE_CORE_DMA
+#endif
+// END EXPERIMENTAL FIX
 
 void dory_dma_memcpy_async(DMA_copy *copy) {
   if (copy->hwc_to_chw == 1) {
