@@ -114,7 +114,7 @@ int main () {
 % if l3_supported:
       ram_read(l2_input, ram_input, ${prefix.upper()}NETWORK_INPUT_SIZE);
 % endif
-      ${prefix}network_run_async(l2_input, l2_input, l2_buffer, l2_buffer_size, ${"0" if single_input else "exec"}, &cluster, pi_task_block(&network_done));
+      ${prefix}network_run_async(l2_input, l2_input, l2_buffer, l2_buffer_size, ${"0" if single_input else "exec"}, &cluster, /* input_done */ NULL, pi_task_block(&network_done));
       pi_task_wait_on(&network_done);
 % if not single_input:
   }

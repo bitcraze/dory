@@ -40,7 +40,7 @@
 
 void ${prefix}network_init();
 void ${prefix}network_terminate();
-void ${prefix}network_run_async(const void *l2_input, void *l2_output, void *l2_buffer, size_t l2_buffer_size, int exec, pi_device_t *cluster, pi_task_t *done_task);
+void ${prefix}network_run_async(const void *l2_input, void *l2_output, void *l2_buffer, size_t l2_buffer_size, int exec, pi_device_t *cluster, pi_task_t *input_done, pi_task_t *network_done);
 
 // Expected size of the L2 buffer used for intermediate computation
 #define ${prefix.upper()}NETWORK_L2_BUFFER_SIZE (${l2_buffer_size}) // [bytes]

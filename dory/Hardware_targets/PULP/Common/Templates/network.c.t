@@ -74,6 +74,7 @@ typedef struct network_args_s {
   void *l2_buffer;
   size_t l2_buffer_size;
   int exec;
+  pi_task_t *input_done;
 } network_args_t;
 
 static network_args_t network_args;
@@ -129,7 +130,7 @@ void ${prefix}network_terminate() {
 % endif
 }
 
-void ${prefix}network_run_async(const void *l2_input, void *l2_output, void *l2_buffer, size_t l2_buffer_size, int exec, pi_device_t *cluster, pi_task_t *done_task) {
+void ${prefix}network_run_async(const void *l2_input, void *l2_output, void *l2_buffer, size_t l2_buffer_size, int exec, pi_device_t *cluster, pi_task_t *input_done, pi_task_t *network_done) {
   if (l2_buffer_size != ${prefix.upper()}NETWORK_L2_BUFFER_SIZE) {
     ASSERTION_FAILURE(
       "L2 buffer size mismatch: got %dB but expected %dB\n", l2_buffer_size, ${prefix.upper()}NETWORK_L2_BUFFER_SIZE
@@ -141,14 +142,15 @@ void ${prefix}network_run_async(const void *l2_input, void *l2_output, void *l2_
     .l2_output = l2_output,
     .l2_buffer = l2_buffer,
     .l2_buffer_size = l2_buffer_size,
-    .exec = exec
+    .exec = exec,
+    .input_done = input_done
   };
 
   pi_cluster_task(&network_task, network_run_cluster, &network_args);
   network_task.stack_size = ${master_stack};
   network_task.slave_stack_size = ${slave_stack};
 
-  pi_cluster_send_task_to_cl_async(cluster, &network_task, done_task);
+  pi_cluster_send_task_to_cl_async(cluster, &network_task, network_done);
 }
 
 static void network_run_cluster(void *network_args) {
@@ -327,7 +329,13 @@ static void network_run_cluster(void *network_args) {
 % endif
     if (branch_input[i] == 1)
       dfree(bypass_dimension, dir);
+
+    if (i == 0 && args->input_done != NULL) {
+      pi_cl_send_task_to_fc(args->input_done);
+    }
+
     L2_input = L2_output;
+
 % if not l3_supported:
     if (branch_output[i]==1)
     {
