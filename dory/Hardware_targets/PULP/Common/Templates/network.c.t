@@ -41,7 +41,7 @@ l3_supported = DORY_HW_graph[0].HW_description['memory']['levels'] > 2
 
 #include <pmsis.h>
 
-#include <math.h>
+#include <stdbool.h>
 #include <string.h>
 
 % if sdk == 'pulp-sdk':
@@ -164,7 +164,13 @@ void ${prefix}network_run_async(const void *l2_input, void *l2_output, void *l2_
 
 static void network_run_cluster(void *network_args) {
   network_args_t *args = (network_args_t *)network_args;
+
+  bool l2_input_managed = (args->l2_input >= args->l2_buffer) && (args->l2_input < args->l2_buffer + ${prefix.upper()}NETWORK_L2_BUFFER_SIZE);
+  bool l2_input_start   = (args->l2_input == args->l2_buffer);
+  bool l2_input_end     = (args->l2_input == (args->l2_buffer - ${prefix.upper()}NETWORK_INPUT_SIZE));
+
   int exec = args->exec;
+
 /*
   - initial buffer allocation L2 and L1
   - variable declaration
@@ -204,8 +210,8 @@ static void network_run_cluster(void *network_args) {
 /* --------- SECTION 1 END ---------- */
 /* ---------------------------------- */
 % if 'Yes' in performance or 'Perf_final' in verbose_level:
-  // perf measurement begin
   ${prefix}cycle_network_execution = 0;
+
 % endif
 /* MAIN SECTION
   - for loop over all the layers of the network
@@ -223,6 +229,17 @@ static void network_run_cluster(void *network_args) {
   - allocate weights
   - read weights
 */
+    if (l2_input_managed) {
+      if (l2_input_start) {
+        // Reserve space in the directional allocator for the input buffer
+        dmalloc(activations_size[i], dir);
+      } else if (l2_input_end) {
+        ASSERTION_FAILURE("TODO: supplying L2 input at the end of L2 buffer is not implemented");
+      } else {
+        ASSERTION_FAILURE("L2 input can be inside L2 buffer only if at the beginning or end");
+      }
+    }
+
     L2_output = dmalloc(activations_out_size[i], !dir);
 % if l3_supported:
     if (i == 0) {
@@ -231,11 +248,13 @@ static void network_run_cluster(void *network_args) {
       L2_input = dmalloc(activations_size[i], dir);
     }
 
-    if (layer_with_weights[i] == 1)
+    if (layer_with_weights[i] == 1) {
       L2_weights = dmalloc(weights_size[i], dir);
+    }
 
-    if (allocate_layer[i] == 1)
+    if (allocate_layer[i] == 1) {
       cl_ram_read(L2_weights, L3_weights_curr, weights_size[i]);
+    }
 % else:
     L2_weights = Weights_name[i];
 % endif
@@ -308,15 +327,11 @@ static void network_run_cluster(void *network_args) {
       checksumL3("L3 output", L3_output, L2_output, L3_activations_out_size[i], activations_out_checksum[i][exec]);
     } else {
 % endif
-      checksum(i + 1 < ${len(DORY_HW_graph)} ? "L2 output" : "final output",
-               L2_output, activations_out_size[i], activations_out_checksum[i][exec]);
+      checksum("L2 output", L2_output, activations_out_size[i], activations_out_checksum[i][exec]);
 % if l3_supported:
     }
 % endif
     printf("\n");
-% elif 'Last' in verbose_level:
-    if (i == ${len(DORY_HW_graph) - 1})
-        checksum("final layer", L2_output, activations_out_size[i], activations_out_checksum[i][exec]);
 % endif
 #endif
 
@@ -331,16 +346,30 @@ static void network_run_cluster(void *network_args) {
 
     // Free memory
 % if l3_supported:
-    if (layer_with_weights[i] == 1)
+    if (layer_with_weights[i] == 1) {
       dfree(weights_size[i], dir);
-    if (i != 0)
-      dfree(activations_size[i], dir);
-% endif
-    if (branch_input[i] == 1)
-      dfree(bypass_dimension, dir);
+    }
 
-    if (i == 0 && args->input_done != NULL) {
-      pi_cl_send_task_to_fc(args->input_done);
+    if (i == 0) {
+      if (!l2_input_managed) {
+        // Nothing to do
+      } else if (l2_input_start) {
+        // Free space in the directional allocator that was reserved for the input
+        dfree(activations_size[i], dir);
+      } else if (l2_input_end) {
+        ASSERTION_FAILURE("TODO: supplying L2 input at the end of L2 buffer is not implemented");
+      }
+
+      if (args->input_done != NULL) {
+        pi_cl_send_task_to_fc(args->input_done);
+      }
+    } else {
+      dfree(activations_size[i], dir);
+    }
+
+% endif
+    if (branch_input[i] == 1) {
+      dfree(bypass_dimension, dir);
     }
 
     L2_input = L2_output;
@@ -430,10 +459,6 @@ static void network_run_cluster(void *network_args) {
     dir = !dir;
   }
 
-  //memcpy(L2_output, l2_final_output, activations_out_size[${len(DORY_HW_graph)-1}]); // BUGGY!
-  for (int i=0; i<activations_out_size[${len(DORY_HW_graph)-1}]; i++)
-    *((uint8_t*)(args->l2_output+i)) = *((uint8_t*)(L2_output+i));
-
 /* ---------------------------------- */
 /* --------- SECTION 2 END ---------- */
 /* ---------------------------------- */
@@ -442,11 +467,17 @@ static void network_run_cluster(void *network_args) {
 /* -------- SECTION 3 BEGIN --------- */
 /* ---------------------------------- */
 
-% if 'Perf_final' in verbose_level:
+  memmove(args->l2_output, L2_output, activations_out_size[${len(DORY_HW_graph)-1}]);
+
 #if ${prefix.upper()}NETWORK_VERBOSE
-  print_perf("Final", ${prefix}cycle_network_execution, ${MACs});
-#endif
+% if 'Last' in verbose_level or 'Check_all' in verbose_level:
+  checksum("Final output", args->l2_output, activations_out_size[${len(DORY_HW_graph)-1}], activations_out_checksum[${len(DORY_HW_graph)-1}][exec]);
 % endif
+
+% if 'Perf_final' in verbose_level:
+  print_perf("Final", ${prefix}cycle_network_execution, ${MACs});
+% endif
+#endif
 
 /* ---------------------------------- */
 /* --------- SECTION 3 END ---------- */
