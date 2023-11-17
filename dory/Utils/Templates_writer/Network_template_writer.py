@@ -21,6 +21,7 @@
 from mako.template import Template
 from collections import OrderedDict
 import math
+import numpy as np
 import os
 from . import writer_utils as utils
 
@@ -28,6 +29,7 @@ from . import writer_utils as utils
 def print_template_network(
     graph,
     HW_description,
+    network_directory,
     config_file,
     verbose_level,
     perf_layer,
@@ -106,6 +108,9 @@ def print_template_network(
     output_node = graph[-1]
     tk['output_type'] = f"{output_node.output_activation_type}{output_node.output_activation_bits}_t"
     tk['output_count'] = output_node.output_channels * math.prod(output_node.output_dimensions)
+
+    output_dequant = np.loadtxt(os.path.join(network_directory, 'output_dequant.txt'), delimiter=',', dtype=np.float, usecols=[0])
+    tk['output_dequant'] = output_dequant
 
     l = ""
     for k, v in tk.items():

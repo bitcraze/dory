@@ -471,9 +471,8 @@ static void execute_layer_fork(void *layer_args) {
     pmsis_l1_malloc_free(largs->L1_buffer, ${l1_buffer});
 }
 
-#error Manually copy-paste network output dequantization epsilons from Quantlib FinalEpsTunnelRemover
 static float network_out_eps[${prefix.upper()}NETWORK_OUTPUT_COUNT] = {
-  ${', '.join(output_count * ['NAN'])}
+  ${', '.join(map(lambda x: f'{x:.16f}f', output_dequant))}
 };
 
 void ${prefix}network_dequantize_output(const ${prefix.upper()}NETWORK_OUTPUT_TYPE *l2_output, float *l2_output_f32) {
