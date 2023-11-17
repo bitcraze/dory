@@ -38,33 +38,23 @@
 
 #include <stddef.h>
 
-void ${prefix}network_init();
-void ${prefix}network_terminate();
-void ${prefix}network_run_async(const void *l2_input, void *l2_output, void *l2_buffer, size_t l2_buffer_size, int exec, pi_device_t *cluster, pi_task_t *input_done, pi_task_t *network_done);
-
 // Expected size of the L2 buffer used for intermediate computation
 #define ${prefix.upper()}NETWORK_L2_BUFFER_SIZE (${l2_buffer_size}) // [bytes]
 
 // Properties of the network input tensor
-<%
-  import math
-  input_node = DORY_HW_graph[0]
-  input_type = f"{input_node.input_activation_type}{input_node.input_activation_bits}_t"
-  input_count = input_node.input_channels * math.prod(input_node.input_dimensions)
-%>\
 #define ${prefix.upper()}NETWORK_INPUT_TYPE ${input_type}
 #define ${prefix.upper()}NETWORK_INPUT_COUNT (${input_count}) // [elements]
 #define ${prefix.upper()}NETWORK_INPUT_SIZE (${prefix.upper()}NETWORK_INPUT_COUNT * sizeof(${prefix.upper()}NETWORK_INPUT_TYPE)) // [bytes]
 
 // Properties of the network output tensor
-<%
-  output_node = DORY_HW_graph[-1]
-  output_type = f"{output_node.output_activation_type}{output_node.output_activation_bits}_t"
-  output_count = output_node.output_channels * math.prod(output_node.output_dimensions)
-%>\
 #define ${prefix.upper()}NETWORK_OUTPUT_TYPE ${output_type}
 #define ${prefix.upper()}NETWORK_OUTPUT_COUNT (${output_count}) // [elements]
 #define ${prefix.upper()}NETWORK_OUTPUT_SIZE (${prefix.upper()}NETWORK_OUTPUT_COUNT * sizeof(${prefix.upper()}NETWORK_OUTPUT_TYPE)) // [bytes]
+
+void ${prefix}network_init();
+void ${prefix}network_terminate();
+void ${prefix}network_run_async(const void *l2_input, void *l2_output, void *l2_buffer, size_t l2_buffer_size, int exec, pi_device_t *cluster, pi_task_t *input_done, pi_task_t *network_done);
+void ${prefix}network_dequantize_output(const ${prefix.upper()}NETWORK_OUTPUT_TYPE *l2_output, float *l2_output_f32);
 
 % if l3_supported and not single_input:
 static char * ${prefix}Input_names[${n_inputs}] = { \

@@ -20,6 +20,7 @@
 
 from mako.template import Template
 from collections import OrderedDict
+import math
 import os
 from . import writer_utils as utils
 
@@ -97,6 +98,15 @@ def print_template_network(
     tk['list_h'] = list_h
     tk['func_name'] = list_name
     tk['n_inputs'] = graph[0].n_test_inputs
+
+    input_node = graph[0]
+    tk['input_type'] = f"{input_node.input_activation_type}{input_node.input_activation_bits}_t"
+    tk['input_count'] = input_node.input_channels * math.prod(input_node.input_dimensions)
+
+    output_node = graph[-1]
+    tk['output_type'] = f"{output_node.output_activation_type}{output_node.output_activation_bits}_t"
+    tk['output_count'] = output_node.output_channels * math.prod(output_node.output_dimensions)
+
     l = ""
     for k, v in tk.items():
         try:

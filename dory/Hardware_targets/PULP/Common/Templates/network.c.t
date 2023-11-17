@@ -41,6 +41,7 @@ l3_supported = DORY_HW_graph[0].HW_description['memory']['levels'] > 2
 
 #include <pmsis.h>
 
+#include <math.h>
 #include <string.h>
 
 % if sdk == 'pulp-sdk':
@@ -50,6 +51,13 @@ l3_supported = DORY_HW_graph[0].HW_description['memory']['levels'] > 2
 % endif\
 
 % if verbose:
+  % if not prefix:
+// Control verbose network output (default: enabled)
+#ifndef NETWORK_VERBOSE
+  #define NETWORK_VERBOSE 1
+#endif
+
+  % else:
 // Control verbose network output (default: enabled) either for this specific network with ${prefix.upper()}NETWORK_VERBOSE, or 
 // for all networks at the same time with NETWORK_VERBOSE. If both are defined, ${prefix.upper()}NETWORK_VERBOSE takes precedence.
 #ifndef ${prefix.upper()}NETWORK_VERBOSE
@@ -60,6 +68,7 @@ l3_supported = DORY_HW_graph[0].HW_description['memory']['levels'] > 2
   #endif
 #endif
 
+  % endif
 % endif\
 
 % if l3_supported:
@@ -460,4 +469,15 @@ static void execute_layer_fork(void *layer_args) {
 
   if (pi_core_id() == 0)
     pmsis_l1_malloc_free(largs->L1_buffer, ${l1_buffer});
+}
+
+#error Manually copy-paste network output dequantization epsilons from Quantlib FinalEpsTunnelRemover
+static float network_out_eps[${prefix.upper()}NETWORK_OUTPUT_COUNT] = {
+  ${', '.join(output_count * ['NAN'])}
+};
+
+void ${prefix}network_dequantize_output(const ${prefix.upper()}NETWORK_OUTPUT_TYPE *l2_output, float *l2_output_f32) {
+  for (int i = 0; i < ${prefix.upper()}NETWORK_OUTPUT_COUNT; i++) {
+    l2_output_f32[i] = l2_output[i] * network_out_eps[i];
+  }
 }
