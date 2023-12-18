@@ -229,8 +229,10 @@ static void network_run_cluster(void *network_args) {
   - allocate weights
   - read weights
 */
-    if (l2_input_managed) {
-      if (l2_input_start) {
+    if (i == 0) {
+      if (!l2_input_managed) {
+        // Nothing to do
+      } else if (l2_input_start) {
         // Reserve space in the directional allocator for the input buffer
         dmalloc(activations_size[i], dir);
       } else if (l2_input_end) {
@@ -238,16 +240,17 @@ static void network_run_cluster(void *network_args) {
       } else {
         ASSERTION_FAILURE("L2 input can be inside L2 buffer only if at the beginning or end");
       }
+
+      L2_input = args->l2_input;
+% if l3_supported:
+    } else if (L3_input_layers[i] == 1) {
+      L2_input = dmalloc(activations_size[i], dir);
+%endif
     }
 
     L2_output = dmalloc(activations_out_size[i], !dir);
-% if l3_supported:
-    if (i == 0) {
-      L2_input = args->l2_input;
-    } else if (L3_input_layers[i] == 1) {
-      L2_input = dmalloc(activations_size[i], dir);
-    }
 
+% if l3_supported:
     if (layer_with_weights[i] == 1) {
       L2_weights = dmalloc(weights_size[i], dir);
     }
@@ -358,6 +361,8 @@ static void network_run_cluster(void *network_args) {
         dfree(activations_size[i], dir);
       } else if (l2_input_end) {
         ASSERTION_FAILURE("TODO: supplying L2 input at the end of L2 buffer is not implemented");
+      } else {
+        ASSERTION_FAILURE("L2 input can be inside L2 buffer only if at the beginning or end");
       }
 
       if (args->input_done != NULL) {
