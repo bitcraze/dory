@@ -108,9 +108,9 @@ void ${prefix}network_init() {
 
 #if ${prefix.upper()}NETWORK_VERBOSE
   printf("\n");
-  printf("L3 Buffer alloc initial\t@ 0x%08x:\t%s\n", (unsigned int)L3_weights, L3_weights?"Ok":"Failed");
-  printf("L3 Buffer alloc initial\t@ 0x%08x:\t%s\n", (unsigned int)L3_input, L3_input?"Ok":"Failed");
-  printf("L3 Buffer alloc initial\t@ 0x%08x:\t%s\n", (unsigned int)L3_output, L3_output?"Ok":"Failed");
+  printf("L3 weights alloc initial\t@ 0x%08x:\t%s\n", (unsigned int)L3_weights, L3_weights?"Ok":"Failed");
+  printf("L3   input alloc initial\t@ 0x%08x:\t%s\n", (unsigned int)L3_input, L3_input?"Ok":"Failed");
+  printf("L3  output alloc initial\t@ 0x%08x:\t%s\n", (unsigned int)L3_output, L3_output?"Ok":"Failed");
 #endif
 
   void *w_ptr = L3_weights;
@@ -133,9 +133,9 @@ void ${prefix}network_init() {
 void ${prefix}network_terminate() {
 % if l3_supported:
   // Free HyperRAM memory
-  ram_free(L3_weights, FLASH_WEIGHTS_SIZE);
-  ram_free(L3_input, L3_INPUT_SIZE);
   ram_free(L3_output, L3_OUTPUT_SIZE);
+  ram_free(L3_input, L3_INPUT_SIZE);
+  ram_free(L3_weights, FLASH_WEIGHTS_SIZE);
 % endif
 }
 
