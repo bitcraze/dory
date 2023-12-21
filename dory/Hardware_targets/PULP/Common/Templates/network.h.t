@@ -54,7 +54,11 @@
 void ${prefix}network_init();
 void ${prefix}network_terminate();
 void ${prefix}network_run_async(const void *l2_input, void *l2_output, void *l2_buffer, size_t l2_buffer_size, int exec, pi_device_t *cluster, pi_task_t *input_done, pi_task_t *network_done);
+
+% if output_dequant is not None:
 void ${prefix}network_dequantize_output(const ${prefix.upper()}NETWORK_OUTPUT_TYPE *l2_output, float *l2_output_f32);
+
+%endif\
 
 % if l3_supported and not single_input:
 static char * ${prefix}Input_names[${n_inputs}] = { \

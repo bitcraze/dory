@@ -109,8 +109,11 @@ def print_template_network(
     tk['output_type'] = f"{output_node.output_activation_type}{output_node.output_activation_bits}_t"
     tk['output_count'] = output_node.output_channels * math.prod(output_node.output_dimensions)
 
-    output_dequant = np.loadtxt(os.path.join(network_directory, 'output_dequant.txt'), delimiter=',', dtype=np.float, usecols=[0])
-    tk['output_dequant'] = output_dequant
+    try:
+        output_dequant = np.loadtxt(os.path.join(network_directory, 'output_dequant.txt'), delimiter=',', dtype=np.float, usecols=[0])
+        tk['output_dequant'] = output_dequant
+    except FileNotFoundError:
+        tk['output_dequant'] = None
 
     l = ""
     for k, v in tk.items():

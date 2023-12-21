@@ -506,6 +506,7 @@ static void execute_layer_fork(void *layer_args) {
   if (pi_core_id() == 0)
     pmsis_l1_malloc_free(largs->L1_buffer, ${l1_buffer});
 }
+% if output_dequant is not None:
 
 static float network_out_eps[${prefix.upper()}NETWORK_OUTPUT_COUNT] = {
   ${', '.join(map(lambda x: f'{x:.16f}f', output_dequant))}
@@ -516,3 +517,4 @@ void ${prefix}network_dequantize_output(const ${prefix.upper()}NETWORK_OUTPUT_TY
     l2_output_f32[i] = l2_output[i] * network_out_eps[i];
   }
 }
+%endif\
