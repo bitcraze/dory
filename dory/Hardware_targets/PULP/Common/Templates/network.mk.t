@@ -17,7 +17,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-CORE ?= 1
+CORE ?= 8
 FLASH_TYPE ?= HYPERFLASH
 RAM_TYPE ?= HYPERRAM
 
