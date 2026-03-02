@@ -65,6 +65,11 @@ int main () {
   pi_time_wait_us(10000);
   pi_freq_set(PI_FREQ_DOMAIN_CL, ${cl_frequency});
   pi_time_wait_us(10000);
+  printf(
+    "SOC configuration:\t\tVDD %.1fV, FC %.1fMHz, CL %.1fMHz\n",
+    ${soc_voltage / 1e3}, ${fc_frequency / 1e6}, ${cl_frequency / 1e6}
+  );
+
 % if sdk == 'pulp-sdk':
   #if __PLATFORM__ == ARCHI_PLATFORM_FPGA
     *(int*)(ICACHE_PREFETCH) = 0xFFFF;
