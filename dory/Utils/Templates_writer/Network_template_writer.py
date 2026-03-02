@@ -110,7 +110,7 @@ def print_template_network(
     tk['output_count'] = output_node.output_channels * math.prod(output_node.output_dimensions)
 
     try:
-        output_dequant = np.loadtxt(os.path.join(network_directory, 'output_dequant.txt'), delimiter=',', dtype=np.float, usecols=[0])
+        output_dequant = np.loadtxt(os.path.join(network_directory, 'output_dequant.txt'), delimiter=',', dtype=float, usecols=[0])
         tk['output_dequant'] = output_dequant
     except FileNotFoundError:
         tk['output_dequant'] = None
