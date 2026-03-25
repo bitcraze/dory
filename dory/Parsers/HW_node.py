@@ -134,7 +134,7 @@ class HW_node(DORY_node):
         return x_flat
 
     def add_checksum_w_integer(self):
-        self.check_sum_w = 0
+        self.check_sum_w = np.int32(0)
 
         weight_name = ""
         if "Convolution" in self.name or "FullyConnected" in self.name:
@@ -152,7 +152,7 @@ class HW_node(DORY_node):
             self.__dict__[weight_name]["value"] = self.__dict__[weight_name]["value"].astype(np.int8).astype(np.uint8)
             if self.weight_bits != 8:
                 self.__dict__[weight_name]["value"] = self._compress(self.__dict__[weight_name]["value"], self.weight_bits)
-            self.check_sum_w += sum(self.__dict__[weight_name]["value"])
+            self.check_sum_w += self.__dict__[weight_name]["value"].sum(dtype=np.int32)
 
         bias_name = ""
         if "Convolution" in self.name or "FullyConnected" in self.name:
@@ -168,15 +168,15 @@ class HW_node(DORY_node):
 
         if bias_name in self.__dict__:
             self.__dict__[bias_name]["value"] = self._to_uint8(self.__dict__[bias_name]['value'].astype(np.int64).ravel(), self.bias_bits)
-            self.check_sum_w += sum(self.__dict__[bias_name]["value"])
+            self.check_sum_w += self.__dict__[bias_name]["value"].sum(dtype=np.int32)
 
         if 'k' in self.__dict__:
             self.k["value"] = self._to_uint8(self.k['value'].astype(np.int64).ravel(), self.constant_bits)
-            self.check_sum_w += sum(self.k["value"])
+            self.check_sum_w += self.k["value"].sum(dtype=np.int32)
 
         if 'l' in self.__dict__:
             self.l["value"] = self._to_uint8(self.l['value'].astype(np.int64).ravel(), self.constant_bits)
-            self.check_sum_w += sum(self.l["value"])
+            self.check_sum_w += self.l["value"].sum(dtype=np.int32)
 
     def add_checksum_activations_integer(self, load_directory, node_number, n_inputs=1):
         ###########################################################################
@@ -210,7 +210,8 @@ class HW_node(DORY_node):
                 if self.input_activation_bits <= 8:
                     x = self._compress(x.ravel(), self.input_activation_bits)
 
-            self.check_sum_in.append(int(sum(x)))
+            checksum = x.sum(dtype=np.int32)
+            self.check_sum_in.append(checksum)
             outfile = f'out_layer{node_number}.txt' if n_inputs == 1 else f'out_{in_idx}_layer{node_number}.txt'
             try:
                 y = np.loadtxt(os.path.join(load_directory, outfile), delimiter=',', dtype=np.int64, usecols=[0])
